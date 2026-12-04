@@ -1,0 +1,18 @@
+# ── ALL your data and keys live in data/: client_secret.json, token.json, config.toml, state, captions, voice. ──
+# ── WSZYSTKIE Twoje dane i klucze są w data/. Ten folder nigdy nie trafia do repozytorium. ──
+/data/
+
+# Safety net, in case a secret file lands somewhere else / Siatka bezpieczeństwa
+client_secret*.json
+token.json
+config.toml
+.env
+.env.*
+*.wav
+*.mp3
+
+# Python environments / Środowiska Pythona
+.venv/
+.venv-dub/
+__pycache__/
+*.pyc

@@ -1,0 +1,11 @@
+# Dubbing (opcjonalny): Python 3.12 + karta NVIDIA z CUDA 12. Instalacja: .\instaluj_dubbing.ps1
+# Dubbing (optional): Python 3.12 + NVIDIA GPU with CUDA 12. Install: .\instaluj_dubbing.ps1
+# Wersje sprawdzone w działaniu / Tested versions.
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+torchaudio==2.6.0+cu124
+chatterbox-tts==0.1.7
+faster-whisper==1.2.1
+num2words==0.5.14
+numpy==1.26.4
+soundfile>=0.12

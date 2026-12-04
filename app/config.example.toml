@@ -1,0 +1,51 @@
+# Channel Translator settings TEMPLATE. "1 - Setup.bat" writes data/config.toml for you.
+# Manual setup only: copy this file to data/config.toml and fill it in.
+# WZÓR ustawień. „1 - Setup.bat” sam tworzy data/config.toml; ręcznie: skopiuj ten plik jako data/config.toml.
+
+# Language of the program's messages: "pl" or "en" / Język komunikatów programu
+ui_language = "en"
+
+# Language you write titles and descriptions in / Język, w którym piszesz tytuły i opisy
+source_language = "pl"
+
+# Target languages (YouTube codes) / Języki docelowe (kody YouTube)
+target_languages = ["en", "es", "pt", "fr", "de", "it", "ru", "uk", "id"]
+
+[youtube]
+# Free quota: 10,000 units/day. Saving one video's translations = 50, one caption track = 400.
+daily_quota_budget = 10000
+# true = skip private videos (scheduled and unlisted ones are always translated)
+skip_private = false
+
+[translation]
+# Languages per Gemini request. 0 = all at once (1 request per video, saves the free daily limit).
+languages_per_request = 0
+
+# About the channel, the viewers and the tone. Improves translations the most.
+channel_context = """Channel: <what the channel is about and who watches it>
+Address the viewer informally, one-to-one, exactly like the original (en "you", de "du", es "tú", fr "tu"). Never switch the form of address.
+Voice: direct, concrete, calm. No hype words and no clickbait the original does not have.
+Titles must pull as hard as the original, but never promise more than the original does."""
+
+# Names never to translate (your name, brand, series) / Nazwy, których nigdy nie tłumaczyć
+do_not_translate = []
+
+# After refreshing "en", copy it to "en-US" too (only where en-US exists and nobody edited it by hand)
+mirror = { "en-US" = "en" }
+
+# Fixed term translations: "term" = "translation" / Stałe tłumaczenia terminów
+[translation.glossary]
+
+
+[captions]
+# Caption upload order (default: target_languages)
+# language_order = ["en", "es", "de"]
+# true = also upload captions in the source language (YouTube already makes automatic ones)
+upload_source = false
+
+[gemini]
+# On Windows the key is kept in the GEMINI_API_KEY environment variable, not here.
+api_key = ""
+# Models in order: when one is overloaded, removed or out of its daily limit, the next one is used.
+models = ["gemini-flash-latest", "gemini-flash-lite-latest"]
+temperature = 0.4

@@ -1,0 +1,132 @@
+"""Shared paths, settings, state, logging and the UI language (Polish / English) for every script.
+
+All user data (keys, sign-in token, settings, state, captions, dubbing) lives in ONE folder: data/.
+It is git-ignored as a whole, so nothing personal can end up in the repository.
+"""
+
+import json
+import logging
+import os
+import sys
+import tomllib
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+APP = Path(__file__).resolve().parent
+ROOT = APP.parent
+DATA = Path(os.environ.get("CHANNEL_TRANSLATOR_DATA") or ROOT / "data")
+
+CONFIG_FILE = DATA / "config.toml"
+CONFIG_TEMPLATE = APP / "config.example.toml"
+CLIENT_SECRET = DATA / "client_secret.json"
+TOKEN_FILE = DATA / "token.json"
+STATE_FILE = DATA / "state.json"
+LOG_DIR = DATA / "logs"
+PREVIEW_DIR = DATA / "preview"
+CAPTIONS_DIR = DATA / "captions"
+VIDEO_LIST = CAPTIONS_DIR / "videos.json"      # dubbing: title, duration, optional project folder
+CAPTION_ORDER = CAPTIONS_DIR / "order.json"    # optional: upload order of videos
+DUB_DIR = DATA / "dubbing"
+DUB_WORK = DUB_DIR / "_work"
+VOICE_SAMPLE = DATA / "voice_sample.wav"
+
+log = logging.getLogger("channel_translator")
+_ui_lang: str | None = None
+
+
+class QuotaExhausted(Exception):
+    """Daily limit (YouTube or Gemini) used up: stop now, the rest goes on the next run."""
+
+
+# ---------------------------------------------------------------- UI language
+
+def ui_lang() -> str:
+    global _ui_lang
+    if _ui_lang is None:
+        _ui_lang = "en"
+        if CONFIG_FILE.exists():
+            try:
+                _ui_lang = load_config().get("ui_language", "en")
+            except SystemExit:
+                pass
+    return _ui_lang
+
+
+def set_ui_lang(lang: str) -> None:
+    global _ui_lang
+    _ui_lang = lang
+
+
+def t(pl: str, en: str) -> str:
+    """Message in the language chosen in the setup (ui_language in config.toml)."""
+    return pl if ui_lang() == "pl" else en
+
+
+# ---------------------------------------------------------------- console and logs
+
+def setup_console() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    if sys.platform == "win32":
+        os.system("")  # turns on colours (ANSI) in the old Windows console
+
+
+def setup_logging(verbose: bool = False) -> None:
+    """Console: short messages. File data/logs/channel-translator.log: everything, including error details."""
+    if log.handlers:
+        return
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    fmt = logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")
+    file_h = RotatingFileHandler(LOG_DIR / "channel-translator.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    file_h.setFormatter(fmt)
+    file_h.setLevel(logging.DEBUG)
+    console = logging.StreamHandler(sys.stdout)
+    console.setFormatter(logging.Formatter("%(message)s"))
+    console.setLevel(logging.DEBUG if verbose else logging.INFO)
+    log.addHandler(file_h)
+    log.addHandler(console)
+    log.setLevel(logging.DEBUG)
+
+
+# ---------------------------------------------------------------- settings and state
+
+def load_config() -> dict:
+    if not CONFIG_FILE.exists():
+        raise SystemExit(t("Brak ustawień (data/config.toml). Uruchom najpierw „1 - Setup.bat”.",
+                           "No settings (data/config.toml). Run '1 - Setup.bat' first."))
+    try:
+        with CONFIG_FILE.open("rb") as f:
+            return tomllib.load(f)
+    except tomllib.TOMLDecodeError as e:
+        raise SystemExit(t(f"Błąd w pliku data/config.toml: {e}. Popraw go albo uruchom ponownie „1 - Setup.bat”.",
+                           f"Error in data/config.toml: {e}. Fix it or run '1 - Setup.bat' again.")) from None
+
+
+def load_state() -> dict:
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    return {"quota": {}, "videos": {}}
+
+
+def save_state(state: dict) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(STATE_FILE)
+
+
+def user_env(name: str) -> str:
+    """Environment variable, also one saved after this terminal was opened (Windows keeps it in the registry)."""
+    value = os.environ.get(name, "")
+    if not value and sys.platform == "win32":
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+                value = winreg.QueryValueEx(k, name)[0]
+        except OSError:
+            pass
+    return value.strip().strip('"')
+
+
+def gemini_key(cfg: dict | None = None) -> str:
+    return user_env("GEMINI_API_KEY") or ((cfg or {}).get("gemini", {}).get("api_key", "") or "").strip()

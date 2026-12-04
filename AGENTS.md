@@ -1,0 +1,105 @@
+# AGENTS.md: instructions for AI coding assistants
+
+This file is for AI assistants (Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI…) helping a user set up, run or change Channel Translator. Humans: see [README.md](README.md) / [README.pl.md](README.pl.md).
+
+Reply in the language the user writes in. Many users write Polish. Most users are **not technical**: give one step at a time, say exactly what to click, and avoid jargon.
+
+## 1. Hard rules
+
+1. **Never read, print, paste, upload or commit** anything in `data/` that holds access: `data/client_secret.json`, `data/token.json`, the `api_key` field of `data/config.toml`, or the value of `GEMINI_API_KEY`. To check that they exist, test for presence only:
+   ```powershell
+   Test-Path data\client_secret.json; Test-Path data\token.json
+   [bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))
+   ```
+2. **Never ask the user to paste a key into the chat.** The wizard (`1 - Setup.bat`, step 2) asks for it in its own hidden prompt. If the user pastes a key anyway, tell them to delete it at https://aistudio.google.com/apikey and create a new one.
+3. **You do not sign in for the user** and do not click through Google Cloud Console, the consent screen or YouTube Studio for them. The user clicks; you explain and verify afterwards.
+4. **Preview first.** Use `--dry-run` before any real run you start. Never use `--force` without `--video ID`. Never delete `data/state.json`: it is how the script tells its own translations from manual ones.
+5. **Never `git add -f`** anything ignored. Before a commit, run `git status` and make sure nothing from `data/`, no `*.wav`/`*.mp3` and no `client_secret*.json`/`token.json` is staged.
+6. **Do not publish the OAuth app** or move it out of Testing mode, and do not suggest a shared OAuth client: each user needs their own Google project (own quota, nobody else gets channel access).
+7. Dubbing clones a voice: only the user's own voice or one whose owner agreed. Do not automate clicks in YouTube Studio.
+
+## 2. Guided setup
+
+The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → Gemini key → channel settings → sign-in → preview. It skips finished steps when run again.
+
+Checks you can run yourself at any time (none of them prints a secret):
+
+| What | Command | Expected |
+|---|---|---|
+| environment installed | `Test-Path app\.venv\Scripts\python.exe` | `True` |
+| settings | `app\.venv\Scripts\python.exe -c "import tomllib;c=tomllib.load(open('data/config.toml','rb'));print(c['ui_language'],c['source_language'],c['target_languages'])"` | languages listed |
+| Desktop OAuth client present | `app\.venv\Scripts\python.exe -c "import json;print('installed' in json.load(open('data/client_secret.json')))"` | `True` (`False` = wrong client type, needs "Desktop app") |
+| Gemini key present | `[bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))` | `True` |
+| signed in | `Test-Path data\token.json` | `True` |
+| preview works | `& ".\2 - Translate.bat" --dry-run --limit 1` | a file in `data\preview\` |
+| last errors | `Get-Content data\logs\channel-translator.log -Tail 40` | read it, it holds no secrets; titles may be private |
+
+Common failures:
+
+| Symptom | Cause / fix |
+|---|---|
+| `Error 403: access_denied` | the account is not a test user (Google Auth Platform → Audience → Test users) |
+| `redirect_uri_mismatch` / `invalid_client` | the client is "Web application"; create a "Desktop app" client, delete `data\client_secret.json`, rerun the wizard |
+| "This Google account has no channel" | signed in to a personal account instead of the Brand Account; the wizard's step 4 lets them sign in again |
+| "YouTube Data API v3 is not enabled" | APIs & Services → Library → YouTube Data API v3 → Enable, in the same project as the client |
+| sign-in fails right after creating the client | a new client can take minutes to activate; wait and retry |
+| `quotaExceeded` | daily YouTube quota; it resets at midnight Pacific Time |
+| PowerShell or SmartScreen blocks the `.bat` | ZIP not unblocked: Properties → Unblock, or SmartScreen → More info → Run anyway |
+
+Help with the channel settings (wizard step 3, or `data/config.toml` → `[translation] channel_context`): ask what the channel is about, who watches it and whether the user addresses viewers informally or formally. Keep it to 2-4 sentences. Put the user's name, brand and series names in `do_not_translate`. Keep `languages_per_request = 0` on the free Gemini tier.
+
+## 3. Translating captions / Tłumaczenie napisów
+
+A common request: "translate the captions of video X into en, de, es". Input: `data/captions/<VIDEO_ID>/<source_language>.srt`. Output: one file per language, `data/captions/<VIDEO_ID>/<lang>.srt`.
+
+Rules (dubbing pairs source and translation cue by cue, so they are strict):
+
+- **Same number of cues, same numbering, same timestamps**, character for character. Only the text lines change.
+- A sentence may shift words between neighbouring cues of the same sentence, but every cue stays non-empty, and a sentence that ends in cue N still ends in cue N.
+- At most 2 lines per cue, about 42 characters per line.
+- Follow `do_not_translate`, `[translation.glossary]` and the tone and form of address in `channel_context` (all in `data/config.toml`).
+- Numbers stay as digits (dubbing spells them out itself).
+- UTF-8, blank line between cues, newline at the end.
+
+Verify (replace `VIDEO_ID` and the source language):
+
+```powershell
+app\.venv\Scripts\python.exe -c "import sys;sys.path.insert(0,'app');import captions as cp;from pathlib import Path;d=Path('data/captions')/sys.argv[1];s=cp.read_srt(d/(sys.argv[2]+'.srt'));[print(f.name,len(x:=cp.read_srt(f)),'OK' if [(c['start'],c['end']) for c in x]==[(c['start'],c['end']) for c in s] else 'TIMING MISMATCH') for f in sorted(d.glob('*.srt'))]" VIDEO_ID pl
+```
+
+Every line must say `OK` with the same count as the source.
+
+## 4. Project map
+
+```
+1 - Setup.bat, 2 - Translate.bat   → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
+advanced/*.bat                     → app/run.ps1 <task>  (dubbing, schedule)
+app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
+app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
+app/translate.py     titles + descriptions: plan_video → Gemini (1 request/video) → videos.update
+app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
+app/dub.py           dubbing (separate venv app/.venv-dub, Python 3.12, CUDA): Chatterbox + Whisper check
+app/spoken_numbers.py, app/dub_names.py, app/upload_dub.py
+data/                user data, git-ignored: config.toml, client_secret.json, token.json, state.json,
+                     logs/, preview/, captions/, dubbing/, voice_sample.wav
+```
+
+`CHANNEL_TRANSLATOR_DATA` (environment variable) points the scripts at another data folder; use it for tests so you never touch the user's real `data/`.
+
+Invariants when changing code:
+
+- A translation counts as the script's own only while its hash matches `state.json` → `videos.<id>.auto.<lang>`. Breaking this makes the script overwrite manual translations.
+- `build_update` must send the full editable `snippet` (title, description, tags, categoryId, defaultAudioLanguage, defaultLanguage): the YouTube API clears omitted fields.
+- Quota costs: `videos.update` 50, `captions.insert` 400, `captions.list`/`captions.delete` 50, list calls 1.
+- Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
+- PowerShell 5.1 treats typographic quotes („ ” “) as string delimiters: never use them inside strings in `.ps1` files. `run.ps1` has no `param()` block on purpose (it would swallow `-v` as `-Verbose`).
+
+Offline self-test (no keys, no network):
+
+```powershell
+$env:CHANNEL_TRANSLATOR_DATA = "$env:TEMP\channel-translator-test"; app\.venv\Scripts\python.exe -c "import sys;sys.path.insert(0,'app');import translate as tr;v={'id':'x','snippet':{'title':'T','description':'D','defaultLanguage':'pl'},'localizations':{}};print(tr.plan_video(v,['en','de'],'pl',{},False))"
+```
+
+## 5. Other systems
+
+The Python code runs on macOS and Linux; the `.bat`/`.ps1` launchers are Windows-only. Manually: `python3 -m venv app/.venv && app/.venv/bin/pip install -r app/requirements.txt && app/.venv/bin/python app/setup_wizard.py`, then `app/.venv/bin/python app/translate.py && app/.venv/bin/python app/captions.py` for daily runs (cron for scheduling). On non-Windows systems the wizard stores the Gemini key in `data/config.toml`. Dubbing needs an NVIDIA GPU (CUDA).

@@ -1,0 +1,13 @@
+1
+00:00:00,000 --> 00:00:02,100
+Don't start your video by introducing yourself.
+
+2
+00:00:02,300 --> 00:00:05,400
+In the first few seconds, the viewer decides
+whether to stay.
+
+3
+00:00:05,600 --> 00:00:08,900
+Show them right away what they get if they
+watch until the end.

@@ -1,0 +1,157 @@
+# Channel Translator
+
+🇵🇱 [Wersja polska](README.pl.md)
+
+A free tool that translates your YouTube channel into other languages: **titles and descriptions**, **captions** and (optionally) **dubbing in your own voice**. It runs on your Windows computer with your own free Google keys.
+
+Upload a video, double-click `2 - Translate.bat`, and a minute later the video has its title and description in a dozen languages. Change the title and the next run refreshes the translations.
+
+**Cost: $0.** YouTube Data API (free 10,000 units per day) and the Gemini API (free tier).
+
+## Quick start
+
+1. **Download**: at the top of this page, **Code → Download ZIP**.
+2. **Unzip** it to a permanent place, e.g. `Documents\ChannelTranslator`. Before unzipping, right-click the ZIP → **Properties** → tick **Unblock** → OK, so Windows does not ask about every file.
+3. **Double-click `1 - Setup.bat`.** The wizard asks for your language (Polish or English), then walks you through:
+
+| Step | What happens | Time |
+|---|---|---|
+| 1. YouTube access | opens the right Google Cloud pages and tells you what to click; finds the downloaded client file in your Downloads folder by itself | ~10 min |
+| 2. Gemini key | opens AI Studio, you paste the key, the wizard checks that it works | 1 min |
+| 3. Channel settings | 5 questions: language, target languages, what the channel is about, tone, names to keep | 2 min |
+| 4. Sign in | you sign in in the browser, the wizard shows the channel name to confirm | 1 min |
+| 5. Preview | translates the newest video without saving to YouTube; if it looks right, saves the rest | 2 min |
+
+No Python? The wizard installs it. You can stop at any point: run it again and it skips what is already done.
+
+Windows SmartScreen ("Windows protected your PC")? Click **More info → Run anyway**. It is a plain script from this repository; you can read its code in the `app` folder.
+
+## Every day
+
+Upload a video (ideally scheduled or unlisted, so translations are ready before it goes live) and double-click **`2 - Translate.bat`**. It finds every video that is missing translations and adds them, then uploads any captions that are waiting.
+
+Every 7 days Google asks you to sign in again: the browser opens by itself, you pick the account and click **Continue**.
+
+## What it does
+
+| Module | What it does | Needs |
+|---|---|---|
+| **Titles and descriptions** | Adds translations to the "Translations" field of every video, including scheduled and unlisted ones. Keeps links, hashtags, @mentions and chapter timestamps intact. | the setup wizard |
+| **Captions** | Uploads ready `.srt` files as caption tracks. | the same + SRT files |
+| **Dubbing** (advanced) | Turns translated captions into speech in your voice, checks every sentence, fits it to the video timing and mixes it with the music. | NVIDIA GPU, `advanced` folder |
+
+Built-in safety rules:
+
+- Translations you typed by hand are never touched.
+- The script refreshes its own translation only when the original changed and nobody edited the translation in Studio.
+- Tags, category and all other metadata stay untouched.
+- When the free limit runs out, it stops and continues on the next run.
+
+## Your keys stay with you
+
+This repository **contains no keys**. Every user creates their own Google project and their own Gemini key. Why not a shared sign-in: everyone would share one daily YouTube limit, and the tool's author would get access to your channel. The tool talks only to Google; there is no middle server.
+
+Everything that grants access to your account lands in one folder: **`data`**. Git ignores it as a whole. Never send anyone the `data` folder or its files.
+
+| What | What it grants | If it leaks |
+|---|---|---|
+| `data\client_secret.json` | identifies your Google app | delete the client in Google Cloud → Clients and run `1 - Setup.bat` again |
+| `data\token.json` | **management of your channel** | right away: https://myaccount.google.com/permissions → remove the app's access, then delete the file |
+| Gemini key (`GEMINI_API_KEY` Windows variable) | use of your Gemini quota | delete it at https://aistudio.google.com/apikey and run `1 - Setup.bat` again |
+
+## Requirements
+
+- Windows 10 or 11.
+- A Google account with a YouTube channel.
+- Python 3.11+ (the wizard installs it if missing).
+- For dubbing: an NVIDIA GPU with CUDA (tested on an RTX 3060 12 GB; smaller cards not tested).
+
+## Help from an AI assistant
+
+Using Claude Code, Cursor, Codex or Copilot? Open this folder in your tool and say: **"Help me set up Channel Translator following AGENTS.md"**. The assistant explains every step, checks what is already done and helps with errors. Never paste keys to it: the wizard asks for them in its own window.
+
+## Captions
+
+Files: `data\captions\<video ID>\<language>.srt` (the ID is the 11 characters after `v=` or `/shorts/`). After the titles, `2 - Translate.bat` uploads missing tracks. One track costs 400 quota units, so about 24 go up per day; the next run sends the rest. A changed `.srt` replaces the old track; a language with manual captions in Studio is left alone. Source-language captions are not uploaded by default (YouTube makes automatic ones).
+
+Where captions come from:
+
+1. **Source** (e.g. `en.srt`): an export from your editor, captions downloaded from YouTube Studio, or a word-level transcript:
+   ```powershell
+   app\.venv\Scripts\python.exe app\captions.py --from-transcript C:\path\transcript.json --video VIDEO_ID
+   ```
+2. **Translations** (`de.srt`, `es.srt`…): translate the source file keeping **the same number of cues and the same timings**. The easiest way is an AI assistant; a ready task description is in [AGENTS.md](AGENTS.md#3-translating-captions--tłumaczenie-napisów).
+
+Formats: the [examples](examples) folder.
+
+## Dubbing (advanced)
+
+For each video you get `data\dubbing\Short-<title>\en.mp3`, `es.mp3`, `fr.mp3`, `it.mp3`, `pt.mp3`, `ru.mp3`, `de.mp3`: your voice in another language, fitted to the video timing and mixed with the music.
+
+**Use only your own voice or the voice of someone who agreed to it.** Also check YouTube's current rules on altered or synthetic content.
+
+Everything is in the `advanced` folder:
+
+1. **`Install dubbing.bat`**: installs Python 3.12, ffmpeg and the models (once, about 10 GB).
+2. Record 10-20 s of your voice (no music, no reverb) and save it as `data\voice_sample.wav`.
+3. Prepare source and translated captions (section above).
+4. **`Video list for dubbing.bat`**: creates `data\captions\videos.json` with titles and durations. Optionally add `"project"` to each video: a folder with `renders\*_sfx.wav` (music and effects without voice). Without it the file holds only the voice, and since YouTube plays just the uploaded track for a dub, the video loses its music.
+5. **`Generate dubbing.bat`**: creates missing files (finished ones are skipped). Per-sentence quality report: `data\dubbing\_work\<ID>\<language>_report.json`.
+6. **`Upload dubbing.bat`**: opens the video's **Languages** page in Studio and copies the mp3 path to the clipboard. In the language row: **Add** in the dubbing column → **Ctrl+V** → **Enter** → **Publish**. In the script window: **Enter** = uploaded, **s** = skip file, **f** = skip video, **q** = quit. It never clicks anything for you, so it stays within YouTube's terms.
+
+Run every 3 hours: `advanced\Auto-translate every 3h - ON.bat` (turn off: `... - OFF.bat`). In testing mode you have to sign in again once a week; until then it waits.
+
+## Limits
+
+| Service | Free limit | What it means |
+|---|---|---|
+| YouTube Data API | 10,000 units per day; saving a video's titles and descriptions = 50, a caption track = 400 | about 200 videos or about 24 caption tracks per day |
+| Gemini API | changes over time; as of November 2026: Flash about 20 requests per day, Flash-Lite about 500. Current values in AI Studio | one request per video, all languages at once |
+
+The YouTube limit resets at midnight Pacific Time. A large channel needs a few days for the first pass.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Error 403: access_denied` at sign-in | the account is not a test user: `1 - Setup.bat`, step 1.4 |
+| "Google hasn't verified this app" | normal, it is your own app: **Advanced → Go to Channel Translator** |
+| "This Google account has no channel" | run `1 - Setup.bat` and pick the account (or channel) with your videos when signing in |
+| "YouTube Data API v3 is not enabled" | `1 - Setup.bat`, step 1.2 |
+| "The Gemini key is invalid" | `1 - Setup.bat`, step 2 asks for a new key |
+| "Daily … limit used up" | normal with a backlog; the rest goes on later runs |
+| "the video's default language is en, not pl" | the video has a different language set in Studio; skipped on purpose |
+| anything else | details are in `data\logs\channel-translator.log`; show it to an AI assistant or open an Issue, **removing titles if they are private** |
+
+## Settings by hand
+
+The wizard saves settings in `data\config.toml`. Edit it in Notepad or run `1 - Setup.bat` again (step 3 asks whether to change them). Template with a note on every field: [app/config.example.toml](app/config.example.toml).
+
+Language codes are YouTube codes, e.g. `en`, `de`, `es`, `fr`, `it`, `pt`, `pt-PT`, `uk`, `cs`, `sk`, `lt`, `ru`, `id`, `nl`, `sv`, `ja`, `ko`, `zh-Hans`, `ar`, `hi`, `tr`, `ro`, `hu`.
+
+Commands for advanced users (in the project folder):
+
+| Command | What it does |
+|---|---|
+| `"2 - Translate.bat" --dry-run --limit 2` | preview two videos into `data\preview`, nothing goes to YouTube |
+| `"2 - Translate.bat" --video ID` | one video only (an ID starting with `-`: `--video=-abc123`) |
+| `"2 - Translate.bat" --video ID --force` | redo one video, including existing languages (overwrites manual ones!) |
+| `"2 - Translate.bat" --verbose` | detailed log |
+
+## Folder layout
+
+| Path | What it is |
+|---|---|
+| `1 - Setup.bat` | setup wizard |
+| `2 - Translate.bat` | everyday translation |
+| `advanced\` | dubbing and scheduled runs |
+| `app\` | program code (Python) |
+| `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |
+| `examples\` | sample file formats |
+| `AGENTS.md` | instructions for AI assistants |
+
+Updating: download the new ZIP and unzip it into the same place, overwriting files. The `data` folder stays untouched.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Not affiliated with Google or YouTube. By using the YouTube Data API you agree to the [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service).

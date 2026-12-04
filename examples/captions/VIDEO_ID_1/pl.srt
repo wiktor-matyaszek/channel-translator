@@ -1,0 +1,13 @@
+1
+00:00:00,000 --> 00:00:02,100
+Nie zaczynaj filmu od przedstawiania się.
+
+2
+00:00:02,300 --> 00:00:05,400
+Widz w pierwszych sekundach decyduje,
+czy zostaje.
+
+3
+00:00:05,600 --> 00:00:08,900
+Pokaż mu od razu, co dostanie, jeśli
+obejrzy do końca.
