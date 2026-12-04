@@ -10,8 +10,8 @@
 <link rel="alternate" hreflang="pl" href="https://wiktor-matyaszek.github.io/channel-translator/?lang=pl">
 <link rel="alternate" hreflang="x-default" href="https://wiktor-matyaszek.github.io/channel-translator/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111312" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f8f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Channel Translator">
 <meta property="og:title" content="Channel Translator: your channel in a dozen languages">
@@ -20,7 +20,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="pl_PL">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b7a5a'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='28' font-weight='700' fill='%23ffffff' text-anchor='middle'%3ECT%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c3aed'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='28' font-weight='700' fill='%23ffffff' text-anchor='middle'%3ECT%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css">
@@ -48,19 +48,20 @@
 <style>
 /* Tokens. Shape rule: cards 16px, buttons and pills fully rounded, inline code 6px. */
 :root{
-  --bg:#f4f5f2; --surface:#fbfbf9; --surface-2:#e9ece6; --line:#d9ddd5;
-  --text:#17181a; --muted:#53585c; --accent:#0b7a5a; --accent-ink:#ffffff; --accent-soft:#dcefe6;
-  --code-bg:#15191a; --code-text:#e6ebe8; --code-dim:#8a958f; --code-ok:#5fd3a4;
+  /* Brand colours of wiktormatyaszek.pl: violet #7c3aed, lilac #a78bfa, ink #0c0715, near-black #08090a. */
+  --bg:#f7f8f8; --surface:#ffffff; --surface-2:#efedf5; --line:#e0dde9;
+  --text:#0c0715; --muted:#565168; --accent:#7c3aed; --accent-ink:#ffffff; --accent-text:#6d28d9; --accent-soft:#efe8fe;
+  --code-bg:#0f1011; --code-text:#f7f8f8; --code-dim:#8d8a99; --code-ok:#a78bfa;
   --r-card:16px; --r-code:6px;
-  --shadow:0 1px 0 rgba(23,40,32,.04), 0 18px 40px -24px rgba(23,40,32,.28);
+  --shadow:0 1px 0 rgba(24,10,48,.04), 0 18px 40px -24px rgba(60,20,120,.30);
   --font:"Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono:"Geist Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#111312; --surface:#181b19; --surface-2:#1f2420; --line:#2b312d;
-    --text:#ecefec; --muted:#a4aca7; --accent:#43cf9c; --accent-ink:#0c1a14; --accent-soft:#16312a;
-    --code-bg:#0b0d0c; --shadow:0 1px 0 rgba(0,0,0,.3), 0 18px 40px -24px rgba(0,0,0,.7);
+    --bg:#08090a; --surface:#0f1011; --surface-2:#17101f; --line:#232129;
+    --text:#f7f8f8; --muted:#a9a6b4; --accent:#7c3aed; --accent-ink:#ffffff; --accent-text:#a78bfa; --accent-soft:#17101f;
+    --code-bg:#050308; --shadow:0 1px 0 rgba(0,0,0,.3), 0 18px 40px -24px rgba(0,0,0,.7);
   }
 }
 *{box-sizing:border-box}
@@ -76,7 +77,7 @@ p{margin:0}
 .muted{color:var(--muted)}
 .skip{position:absolute;left:-999px;top:8px;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:999px;z-index:10}
 .skip:focus{left:12px}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:3px;border-radius:6px}
 
 /* Language switching: English is the no-JS default. */
 html[data-lang="en"] .pl, html[data-lang="pl"] .en{display:none !important}
@@ -86,7 +87,7 @@ html[data-lang="en"] .pl, html[data-lang="pl"] .en{display:none !important}
 .nav.scrolled{border-bottom-color:var(--line)}
 .nav .wrap{height:64px;display:flex;align-items:center;gap:28px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
-.brand i{font-size:22px;color:var(--accent)}
+.brand i{font-size:22px;color:var(--accent-text)}
 .nav-links{display:flex;gap:24px;margin-left:auto;font-size:15px}
 .nav-links a{text-decoration:none;color:var(--muted);white-space:nowrap}
 .nav-links a:hover{color:var(--text)}
@@ -110,13 +111,13 @@ html[data-lang="en"] .pl, html[data-lang="pl"] .en{display:none !important}
 .hero{padding:72px 0 88px}
 .hero .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:center}
 .hero h1{font-size:clamp(38px,4.6vw,58px);font-weight:700;letter-spacing:-.04em}
-.hero h1 em{font-style:normal;color:var(--accent)}
+.hero h1 em{font-style:normal;color:var(--accent-text)}
 .hero .sub{margin-top:22px;font-size:19px;color:var(--muted);max-width:34ch}
 .hero .cta{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px}
 
 /* Sample session (real wizard output format) */
 .session{background:var(--code-bg);color:var(--code-text);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden;border:1px solid color-mix(in srgb, var(--code-bg) 80%, var(--text))}
-.session-head{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;font:500 12.5px/1.4 var(--mono);color:var(--code-dim);border-bottom:1px solid #262c29}
+.session-head{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;font:500 12.5px/1.4 var(--mono);color:var(--code-dim);border-bottom:1px solid #221d2b}
 .session pre{margin:0;padding:18px 18px 22px;font:13.5px/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .session .h{color:#fff;font-weight:600}
 .session .d{color:var(--code-dim)}
@@ -138,18 +139,18 @@ section{padding:96px 0}
 .bento{margin-top:48px;display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto auto;gap:16px}
 .tile{border-radius:var(--r-card);padding:32px;background:var(--surface);border:1px solid var(--line)}
 .tile h3{font-size:24px;display:flex;align-items:center;gap:12px}
-.tile h3 i{font-size:26px;color:var(--accent)}
+.tile h3 i{font-size:26px;color:var(--accent-text)}
 .tile p{margin-top:12px;color:var(--muted)}
 .tile-main{grid-row:span 2;display:flex;flex-direction:column}
 .checks{list-style:none;margin:28px 0 0;padding:24px 0 0;border-top:1px solid var(--line);display:grid;gap:14px}
 .checks li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start}
-.checks i{color:var(--accent);font-size:20px;margin-top:2px}
+.checks i{color:var(--accent-text);font-size:20px;margin-top:2px}
 .langs{margin-top:auto;padding-top:28px;display:flex;flex-wrap:wrap;gap:8px}
 .langs span{font:500 13px var(--mono);padding:5px 11px;border-radius:999px;background:var(--surface-2);color:var(--text)}
 .tile-cap{background:var(--surface-2);border-color:transparent}
 .srt{margin-top:20px;font:13px/1.6 var(--mono);color:var(--muted);background:var(--surface);border-radius:12px;padding:14px 16px;border:1px solid var(--line)}
 .tile-dub{background:var(--accent-soft);border-color:transparent}
-.tag{display:inline-block;white-space:nowrap;margin-left:auto;font:600 12px var(--font);padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);color:var(--accent)}
+.tag{display:inline-block;white-space:nowrap;margin-left:auto;font:600 12px var(--font);padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);color:var(--accent-text)}
 
 /* Steps: vertical timeline */
 .steps{margin-top:56px;display:grid;gap:0;max-width:880px}
@@ -162,7 +163,7 @@ section{padding:96px 0}
 .st ul{margin:14px 0 0;padding-left:20px;color:var(--muted)}
 .st li+li{margin-top:4px}
 .after{margin-top:28px;display:flex;gap:12px;align-items:flex-start;color:var(--muted);font-size:16px;max-width:70ch}
-.after i{font-size:20px;color:var(--accent);margin-top:3px}
+.after i{font-size:20px;color:var(--accent-text);margin-top:3px}
 
 /* Privacy split */
 .privacy .wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:64px;align-items:start}
@@ -170,7 +171,7 @@ section{padding:96px 0}
 .privacy .why strong{color:var(--text)}
 .folder{border-radius:var(--r-card);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
 .folder-head{display:flex;align-items:center;gap:10px;padding:16px 22px;font:600 15px var(--mono);border-bottom:1px solid var(--line);background:var(--surface-2)}
-.folder-head i{font-size:20px;color:var(--accent)}
+.folder-head i{font-size:20px;color:var(--accent-text)}
 .folder-head small{margin-left:auto;font:500 12.5px var(--font);color:var(--muted)}
 .fitem{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:20px 22px}
 .fitem+.fitem{border-top:1px solid var(--line)}
@@ -459,6 +460,10 @@ Tłumaczenia wyglądają dobrze? (T/n): <span class="caret"></span></span></pre>
       <details>
         <summary><span class="en">Is the translation any good?</span><span class="pl" lang="pl">Czy tłumaczenie jest dobre?</span><i class="ph ph-plus" aria-hidden="true"></i></summary>
         <div class="ans"><p><span class="en">It uses Gemini with a short description of your channel, your tone, the form of address you use and a list of names to keep. You see the preview first; if it is off, the wizard lets you adjust the description and try again.</span><span class="pl" lang="pl">Korzysta z Gemini razem z krótkim opisem kanału, Twoim stylem, formą zwracania się do widza i listą nazw, których nie tłumaczyć. Najpierw widzisz podgląd; jeśli coś nie pasuje, kreator pozwala poprawić opis i spróbować jeszcze raz.</span></p></div>
+      </details>
+      <details>
+        <summary><span class="en">Can I translate without a Gemini key?</span><span class="pl" lang="pl">Czy mogę tłumaczyć bez klucza Gemini?</span><i class="ph ph-plus" aria-hidden="true"></i></summary>
+        <div class="ans"><p><span class="en">Yes, with an AI assistant such as Claude Code or Cursor. Skip the key in the wizard, paste a video link and say "Translate this video following AGENTS.md". The assistant writes the translations, shows them to you and the tool sends them, keeping your manual translations safe. It works one video at a time instead of one click for the whole channel.</span><span class="pl" lang="pl">Tak, z asystentem AI, np. Claude Code albo Cursorem. Pomiń klucz w kreatorze, wklej link do filmu i napisz „Przetłumacz ten film według AGENTS.md”. Asystent napisze tłumaczenia i pokaże Ci je, a narzędzie je wyśle, nie ruszając Twoich ręcznych tłumaczeń. Działa to film po filmie, a nie jednym kliknięciem dla całego kanału.</span></p></div>
       </details>
       <details>
         <summary><span class="en">Does it work on Mac or Linux?</span><span class="pl" lang="pl">Czy działa na Macu albo Linuksie?</span><i class="ph ph-plus" aria-hidden="true"></i></summary>
