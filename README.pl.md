@@ -1,6 +1,6 @@
 # Channel Translator
 
-🇬🇧 [English version](README.md) · [Strona projektu](https://purpismc.github.io/channel-translator/?lang=pl)
+🇬🇧 [English version](README.md) · [Strona projektu](https://wiktor-matyaszek.github.io/channel-translator/?lang=pl)
 
 Darmowe narzędzie, które tłumaczy Twój kanał YouTube na inne języki: **tytuły i opisy**, **napisy** oraz (opcjonalnie) **dubbing Twoim własnym głosem**. Działa na Twoim komputerze z Windows, na Twoich własnych, darmowych kluczach Google.
 
