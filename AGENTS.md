@@ -13,14 +13,14 @@ Reply in the language the user writes in. Many users write Polish. Most users ar
    ```
 2. **Never ask the user to paste a key into the chat.** The wizard (`1 - Setup.bat`, step 2) asks for it in its own hidden prompt. If the user pastes a key anyway, tell them to delete it at https://aistudio.google.com/apikey and create a new one.
 3. **You do not sign in for the user** and do not click through Google Cloud Console, the consent screen or YouTube Studio for them. The user clicks; you explain and verify afterwards.
-4. **Preview first.** Use `--dry-run` before any real run you start. Never use `--force` without `--video ID`. Never delete `data/state.json`: it is how the script tells its own translations from manual ones.
+4. **Preview first.** Use `--dry-run` before any real run you start. Never use `--force` without `--video ID`. Never delete or hand-edit `data/state.json`: it is how the script tells its own translations from manual ones. To send translations you wrote, use `--translations` (section 4), never the YouTube API directly.
 5. **Never `git add -f`** anything ignored. Before a commit, run `git status` and make sure nothing from `data/`, no `*.wav`/`*.mp3` and no `client_secret*.json`/`token.json` is staged.
 6. **Do not publish the OAuth app** or move it out of Testing mode, and do not suggest a shared OAuth client: each user needs their own Google project (own quota, nobody else gets channel access).
 7. Dubbing clones a voice: only the user's own voice or one whose owner agreed. Do not automate clicks in YouTube Studio.
 
 ## 2. Guided setup
 
-The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → Gemini key → channel settings → sign-in → preview. It skips finished steps when run again.
+The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → Gemini key (optional: `b` skips it, see section 4) → channel settings → sign-in → preview. It skips finished steps when run again.
 
 Checks you can run yourself at any time (none of them prints a secret):
 
@@ -29,7 +29,7 @@ Checks you can run yourself at any time (none of them prints a secret):
 | environment installed | `Test-Path app\.venv\Scripts\python.exe` | `True` |
 | settings | `app\.venv\Scripts\python.exe -c "import tomllib;c=tomllib.load(open('data/config.toml','rb'));print(c['ui_language'],c['source_language'],c['target_languages'])"` | languages listed |
 | Desktop OAuth client present | `app\.venv\Scripts\python.exe -c "import json;print('installed' in json.load(open('data/client_secret.json')))"` | `True` (`False` = wrong client type, needs "Desktop app") |
-| Gemini key present | `[bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))` | `True` |
+| Gemini key present | `[bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))` | `True` (`False` is fine if the user chose to translate with you, section 4) |
 | signed in | `Test-Path data\token.json` | `True` |
 | preview works | `& ".\2 - Translate.bat" --dry-run --limit 1` | a file in `data\preview\` |
 | last errors | `Get-Content data\logs\channel-translator.log -Tail 40` | read it, it holds no secrets; titles may be private |
@@ -69,14 +69,38 @@ app\.venv\Scripts\python.exe -c "import sys;sys.path.insert(0,'app');import capt
 
 Every line must say `OK` with the same count as the source.
 
-## 4. Project map
+## 4. Translating titles and descriptions yourself (no Gemini) / Tłumaczenie tytułów i opisów bez Gemini
+
+When the user has no Gemini key, or asks you to translate a video's title and description in the chat, you write the translations and the tool sends them. Do not call the YouTube API yourself and do not edit `data/state.json`: the tool keeps manual translations safe and records which ones are its own.
+
+Ask the user for the video link (the ID is the 11 characters after `v=` or `/shorts/`). Then, with `VIDEO_ID` replaced:
+
+1. Create the template (reads the current title and description from YouTube, sends nothing):
+   ```powershell
+   & ".\2 - Translate.bat" --video VIDEO_ID --translations data\translations\VIDEO_ID.json
+   ```
+   The file holds `source` (the original) and an empty `title`/`description` for every language that needs a translation. Languages with manual translations are not listed. For an ID starting with `-`, write `--video=-abc123`.
+2. Fill in every language in that file. Rules:
+   - Do not change `source`. If the original changed on YouTube meanwhile, the tool refuses the file: delete it and start again.
+   - Title at most 100 characters. Description: translate all of it, keep links, @mentions, chapter timestamps (`00:00` lines) and line breaks exactly; translate topic hashtags into the hashtag people use in that language, keep brand and name hashtags.
+   - Follow `do_not_translate`, `[translation.glossary]` and the tone and form of address from `channel_context` in `data/config.toml`.
+   - Leave a language empty to skip it. You may add any YouTube language code that is not in the template, unless that language has a manual translation.
+3. Show the user the translated titles, then send:
+   ```powershell
+   & ".\2 - Translate.bat" --video VIDEO_ID --translations data\translations\VIDEO_ID.json
+   ```
+   Add `--dry-run` first if the user wants a preview in `data\preview\`. Each send costs 50 of the 10,000 daily YouTube units. `--force` also overwrites manual translations: only when the user asks for it.
+
+After a send, the translations count as the tool's own: when the user changes the original title, the next run (with Gemini or with a new template) refreshes them, unless someone edited them in Studio.
+
+## 5. Project map
 
 ```
 1 - Setup.bat, 2 - Translate.bat   → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
 advanced/*.bat                     → app/run.ps1 <task>  (dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
-app/translate.py     titles + descriptions: plan_video → Gemini (1 request/video) → videos.update
+app/translate.py     titles + descriptions: plan_video → Gemini (1 request/video) or --translations file → videos.update
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
 app/dub.py           dubbing (separate venv app/.venv-dub, Python 3.12, CUDA): Chatterbox + Whisper check
 app/spoken_numbers.py, app/dub_names.py, app/upload_dub.py
@@ -100,6 +124,6 @@ Offline self-test (no keys, no network):
 $env:CHANNEL_TRANSLATOR_DATA = "$env:TEMP\channel-translator-test"; app\.venv\Scripts\python.exe -c "import sys;sys.path.insert(0,'app');import translate as tr;v={'id':'x','snippet':{'title':'T','description':'D','defaultLanguage':'pl'},'localizations':{}};print(tr.plan_video(v,['en','de'],'pl',{},False))"
 ```
 
-## 5. Other systems
+## 6. Other systems
 
 The Python code runs on macOS and Linux; the `.bat`/`.ps1` launchers are Windows-only. Manually: `python3 -m venv app/.venv && app/.venv/bin/pip install -r app/requirements.txt && app/.venv/bin/python app/setup_wizard.py`, then `app/.venv/bin/python app/translate.py && app/.venv/bin/python app/captions.py` for daily runs (cron for scheduling). On non-Windows systems the wizard stores the Gemini key in `data/config.toml`. Dubbing needs an NVIDIA GPU (CUDA).

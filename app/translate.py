@@ -4,6 +4,8 @@
   python translate.py --dry-run --limit 2    # preview translations without saving to YouTube
   python translate.py                        # normal run (what "2 - Translate.bat" does)
   python translate.py --video ID --force     # translate one video from scratch
+  python translate.py --video ID --translations data/translations/ID.json
+                                             # send translations written by you or an AI assistant (no Gemini)
 """
 
 import argparse
@@ -14,6 +16,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from common import (CLIENT_SECRET, PREVIEW_DIR, TOKEN_FILE, QuotaExhausted, gemini_key, load_config,
@@ -167,8 +170,10 @@ def translate_gemini(cfg: dict, title: str, desc: str, langs: list[str]) -> dict
     g = cfg.get("gemini", {})
     key = gemini_key(cfg)
     if not key:
-        raise SystemExit(t("Brak klucza Gemini. Uruchom „1 - Setup.bat” (krok z kluczem Gemini).",
-                           "No Gemini key. Run '1 - Setup.bat' (the Gemini key step)."))
+        raise SystemExit(t("Brak klucza Gemini. Dodaj go w „1 - Setup.bat” (krok 2) albo tłumacz z asystentem AI: "
+                           "AGENTS.md, punkt 4 (opcja --translations).",
+                           "No Gemini key. Add one in '1 - Setup.bat' (step 2) or translate with an AI assistant: "
+                           "AGENTS.md, section 4 (the --translations option)."))
     body = json.dumps({
         "contents": [{"role": "user", "parts": [{"text": build_prompt(cfg, title, desc, langs)}]}],
         "generationConfig": {"temperature": g.get("temperature", 0.4), "responseMimeType": "application/json"},
@@ -362,6 +367,48 @@ def build_update(video: dict, new_locs: dict, src_lang: str) -> tuple[str, dict]
     return "snippet,localizations", {"id": video["id"], "snippet": snippet, "localizations": locs}
 
 
+# ---------------------------------------------------------------- translations from a file (no Gemini)
+
+def write_template(path: Path, video: dict, langs: list[str]) -> None:
+    """A file to fill in: the current original plus an empty entry for every language that needs a translation."""
+    sn = video["snippet"]
+    data = {"source": {"title": sn["title"], "description": sn.get("description", "")}}
+    data.update({l: {"title": "", "description": ""} for l in langs})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def read_translation_file(path: Path, video: dict) -> dict:
+    """{lang: {title, description}} from a file filled in by the user or an AI assistant."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        raise SystemExit(t(f"Nie mogę odczytać {path}: {e}", f"Cannot read {path}: {e}")) from None
+    if not isinstance(data, dict):
+        raise SystemExit(t(f"{path}: oczekiwany obiekt JSON.", f"{path}: expected a JSON object."))
+    sn = video["snippet"]
+    src = data.get("source") if isinstance(data.get("source"), dict) else {}
+    if (src.get("title"), src.get("description", "")) != (sn["title"], sn.get("description", "")):
+        raise SystemExit(t(
+            f"Oryginał w {path} różni się od obecnego tytułu albo opisu na YouTube, więc tłumaczenia mogą być nieaktualne. "
+            "Usuń plik i uruchom to samo polecenie, żeby dostać nowy szablon.",
+            f"The original in {path} differs from the current title or description on YouTube, so the translations may be "
+            "outdated. Delete the file and run the same command to get a fresh template."))
+    out = {}
+    for lang, loc in data.items():
+        if lang == "source" or not isinstance(loc, dict):
+            continue
+        title = (loc.get("title") or "").strip()
+        desc = (loc.get("description") or "").strip()
+        if not title:
+            continue
+        if sn.get("description", "").strip() and not desc:
+            log.warning(t("   %s: brak opisu w pliku, pomijam ten język", "   %s: no description in the file, skipping this language"), lang)
+            continue
+        out[lang] = {"title": fit_title(title), "description": fit_description(desc)}
+    return out
+
+
 # ---------------------------------------------------------------- main loop
 
 def run(args) -> int:
@@ -395,6 +442,28 @@ def run(args) -> int:
             raise SystemExit(hint) from None
         raise
 
+    file_locs = None   # translations from --translations: Gemini is not used at all
+    if getattr(args, "translations", None):
+        if not videos:
+            raise SystemExit(t(f"Nie znaleziono filmu {args.video[0]}.", f"Video {args.video[0]} not found."))
+        path, v0 = Path(args.translations), videos[0]
+        if not path.exists():
+            todo, reason = plan_video(v0, targets, src, state["videos"].get(v0["id"], {}), args.force)
+            write_template(path, v0, todo)
+            save_state(state)
+            if reason:
+                log.info(t("Uwaga: %s.", "Note: %s."), reason)
+            log.info(t("Zapisałem szablon %s (języki: %s). Wpisz tłumaczenia tytułu i opisu, potem uruchom to samo "
+                       "polecenie ponownie. Nic nie trafiło na YouTube.",
+                       "Template saved to %s (languages: %s). Fill in the translated title and description, then run "
+                       "the same command again. Nothing was sent to YouTube."), path, ", ".join(todo) or "-")
+            return 0
+        file_locs = read_translation_file(path, v0)
+        for bad in [l for l in file_locs if l not in supported]:
+            log.warning(t("YouTube nie obsługuje kodu języka '%s', pomijam", "YouTube does not support language code '%s', skipping"), bad)
+            del file_locs[bad]
+        targets = targets + [l for l in file_locs if l not in targets]
+
     translator = Translator(cfg)
     skip_private = cfg.get("youtube", {}).get("skip_private", False)
     done = errors = 0
@@ -422,9 +491,19 @@ def run(args) -> int:
         src_hash = text_hash(sn["title"], sn.get("description", ""))
         pending = vstate.get("pending", {})
         cached = pending.get("locs", {}) if pending.get("src_hash") == src_hash else {}
-        new_locs = {l: cached[l] for l in todo if l in cached}
-        need = [l for l in todo if l not in new_locs]
-        if new_locs:
+        if file_locs is not None:
+            new_locs = {l: file_locs[l] for l in todo if l in file_locs}
+            need = []
+            if left := [l for l in file_locs if l not in todo]:
+                log.info(t("   pomijam (tłumaczenie ręczne albo aktualne; nadpisanie: --force): %s",
+                           "   skipped (manual or up-to-date translation; to overwrite: --force): %s"), ", ".join(left))
+            if missing := [l for l in todo if l not in file_locs]:
+                log.info(t("   brak w pliku, zostają bez tłumaczenia: %s", "   not in the file, left untranslated: %s"),
+                         ", ".join(missing))
+        else:
+            new_locs = {l: cached[l] for l in todo if l in cached}
+            need = [l for l in todo if l not in new_locs]
+        if new_locs and file_locs is None:
             log.info(t("   z pamięci (bez Gemini): %s", "   from cache (no Gemini): %s"), ", ".join(new_locs))
         if need:
             try:
@@ -502,11 +581,16 @@ def main() -> int:
     p.add_argument("--limit", type=int, default=0, help="max number of videos in this run")
     p.add_argument("--video", action="append", help="video ID (can be repeated); default: the whole channel")
     p.add_argument("--force", action="store_true", help="re-translate existing languages too (overwrites manual ones!)")
+    p.add_argument("--translations", metavar="FILE",
+                   help="with one --video: send translations from this JSON file instead of Gemini; "
+                        "if the file does not exist, a template to fill in is written there")
     p.add_argument("--auth-only", action="store_true", help="only sign in to YouTube and save the token")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
     if args.force and not args.video:
         p.error("--force works only with --video ID, so you cannot overwrite the whole channel by accident")
+    if args.translations and len(args.video or []) != 1:
+        p.error("--translations needs exactly one --video ID")
     setup_logging(args.verbose)
     try:
         return run(args)

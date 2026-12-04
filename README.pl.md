@@ -17,7 +17,7 @@ Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł 
 | Krok | Co się dzieje | Czas |
 |---|---|---|
 | 1. Dostęp do YouTube | kreator otwiera właściwe strony Google Cloud i mówi, co kliknąć; pobrany plik klienta sam znajduje w folderze Pobrane | ok. 10 min |
-| 2. Klucz Gemini | otwiera AI Studio, wklejasz klucz, kreator sprawdza, czy działa | 1 min |
+| 2. Klucz Gemini | otwiera AI Studio, wklejasz klucz, kreator sprawdza, czy działa; `b` pomija klucz, jeśli wolisz tłumaczyć z asystentem AI | 1 min |
 | 3. Ustawienia kanału | 5 pytań: język, języki docelowe, o czym jest kanał, ton, nazwy do pominięcia | 2 min |
 | 4. Logowanie | logujesz się w przeglądarce, kreator pokazuje nazwę kanału do potwierdzenia | 1 min |
 | 5. Podgląd | tłumaczy najnowszy film bez zapisu na YouTube; jeśli wynik pasuje, zapisuje resztę | 2 min |
@@ -69,6 +69,8 @@ Wszystko, co daje dostęp do Twojego konta, ląduje w jednym folderze: **`data`*
 ## Pomoc asystenta AI
 
 Masz Claude Code, Cursor, Codex albo Copilot? Otwórz ten folder w swoim narzędziu i napisz: **„Pomóż mi skonfigurować Channel Translator według AGENTS.md”**. Asystent wyjaśni każdy krok, sprawdzi, co jest już zrobione, i pomoże przy błędach. Nie wklejaj mu żadnych kluczy: kreator prosi o nie w swoim oknie.
+
+**Bez klucza Gemini?** W kroku 2 kreatora wpisz `b` i tłumacz z asystentem: wklej link do filmu i napisz **„Przetłumacz ten film według AGENTS.md”**. Asystent napisze tłumaczenia tytułu i opisu, pokaże Ci je i wyśle przez narzędzie (`2 - Translate.bat --translations`, [AGENTS.md, punkt 4](AGENTS.md#4-translating-titles-and-descriptions-yourself-no-gemini--tłumaczenie-tytułów-i-opisów-bez-gemini)), więc ręczne tłumaczenia są bezpieczne. Każdy film to osobna prośba w czacie zamiast jednego kliknięcia dla całego kanału.
 
 ## Napisy
 

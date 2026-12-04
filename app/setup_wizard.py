@@ -364,6 +364,16 @@ def step_gemini() -> None:
     if key:
         warn(t("Zapisany klucz Gemini nie działa (usunięty albo błędny). Utwórz nowy.",
                "The saved Gemini key does not work (deleted or wrong). Create a new one."))
+    print(t("Klucz Gemini pozwala tłumaczyć automatycznie, jednym kliknięciem „2 - Translate.bat”.\n"
+            "Bez klucza tłumaczysz z asystentem AI (Claude Code, Cursor, Codex…): on pisze tłumaczenia, a narzędzie je wysyła.",
+            "A Gemini key lets you translate automatically, with one click on '2 - Translate.bat'.\n"
+            "Without a key you translate with an AI assistant (Claude Code, Cursor, Codex…): it writes the translations, the tool sends them."))
+    choice = ask(t("Enter = zdobądź darmowy klucz (polecane), b = bez klucza, z asystentem AI",
+                   "Enter = get a free key (recommended), b = no key, use an AI assistant")).lower()
+    if choice.startswith(("b", "n")):
+        warn(t("Bez klucza Gemini. Tłumaczenia: AGENTS.md, punkt 4. Klucz dodasz później, uruchamiając ten kreator ponownie.",
+               "No Gemini key. Translations: AGENTS.md, section 4. You can add a key later by running this wizard again."))
+        return
     open_page("https://aistudio.google.com/apikey")
     bullet(t(["Zaloguj się tym samym kontem Google.",
               "Kliknij Utwórz klucz interfejsu API (Create API key). Jeśli pojawi się wybór projektu, wskaż Channel Translator.",
@@ -511,6 +521,10 @@ def step_preview() -> None:
     import translate as tr
     step(5, "Podgląd i pierwsze tłumaczenie", "Preview and first translation")
     c.setup_logging()
+    if not c.gemini_key(c.load_config()):
+        ok(t("Bez klucza Gemini pomijam podgląd. Konfiguracja jest gotowa: tłumacz z asystentem AI według AGENTS.md, punkt 4.",
+             "No Gemini key, so no preview. Setup is done: translate with an AI assistant following AGENTS.md, section 4."))
+        return
     already = any(v.get("auto") for v in c.load_state().get("videos", {}).values())
     if already and not yes(t("Tłumaczenia już działają na kanale. Zrobić jeszcze raz podgląd?",
                              "Translations already work on the channel. Run a preview again?"), default=False):
@@ -561,8 +575,12 @@ def main() -> int:
         print(f"\n{R}{e}{X}")
         return 1
     print(f"\n{G}{B}" + t("Gotowe! Channel Translator jest skonfigurowany.", "All set! Channel Translator is configured.") + X)
-    print(t("Na co dzień: wrzuć film na YouTube (najlepiej jako zaplanowany albo niepubliczny), potem kliknij dwa razy „2 - Translate.bat”.",
-            "Every day: upload a video to YouTube (ideally scheduled or unlisted), then double-click '2 - Translate.bat'."))
+    if c.gemini_key(c.load_config()):
+        print(t("Na co dzień: wrzuć film na YouTube (najlepiej jako zaplanowany albo niepubliczny), potem kliknij dwa razy „2 - Translate.bat”.",
+                "Every day: upload a video to YouTube (ideally scheduled or unlisted), then double-click '2 - Translate.bat'."))
+    else:
+        print(t("Na co dzień: wrzuć film, otwórz ten folder w asystencie AI, wklej link do filmu i napisz „Przetłumacz ten film według AGENTS.md”.",
+                "Every day: upload a video, open this folder in your AI assistant, paste the video link and say 'Translate this video following AGENTS.md'."))
     return 0
 
 

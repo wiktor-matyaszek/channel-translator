@@ -109,7 +109,9 @@ switch ($Task) {
         Initialize-Venv $Py (Join-Path $App "requirements.txt") "3" "Python.Python.3.13"
         & $Py (Join-Path $App "translate.py") @Rest
         $code = $LASTEXITCODE
-        if ($Rest -contains "--dry-run") { & $Py (Join-Path $App "captions.py") --dry-run }
+        # --translations sends one video's titles from a file: captions stay for the normal run
+        if ($Rest -contains "--translations") { }
+        elseif ($Rest -contains "--dry-run") { & $Py (Join-Path $App "captions.py") --dry-run }
         elseif (-not ($Rest -contains "--auth-only")) { & $Py (Join-Path $App "captions.py") }
         exit $code
     }

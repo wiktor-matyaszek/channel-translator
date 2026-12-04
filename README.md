@@ -17,7 +17,7 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 | Step | What happens | Time |
 |---|---|---|
 | 1. YouTube access | opens the right Google Cloud pages and tells you what to click; finds the downloaded client file in your Downloads folder by itself | ~10 min |
-| 2. Gemini key | opens AI Studio, you paste the key, the wizard checks that it works | 1 min |
+| 2. Gemini key | opens AI Studio, you paste the key, the wizard checks that it works; `b` skips it if you prefer to translate with an AI assistant | 1 min |
 | 3. Channel settings | 5 questions: language, target languages, what the channel is about, tone, names to keep | 2 min |
 | 4. Sign in | you sign in in the browser, the wizard shows the channel name to confirm | 1 min |
 | 5. Preview | translates the newest video without saving to YouTube; if it looks right, saves the rest | 2 min |
@@ -69,6 +69,8 @@ Everything that grants access to your account lands in one folder: **`data`**. G
 ## Help from an AI assistant
 
 Using Claude Code, Cursor, Codex or Copilot? Open this folder in your tool and say: **"Help me set up Channel Translator following AGENTS.md"**. The assistant explains every step, checks what is already done and helps with errors. Never paste keys to it: the wizard asks for them in its own window.
+
+**No Gemini key?** Type `b` at step 2 of the wizard and translate with the assistant instead: paste a video link and say **"Translate this video following AGENTS.md"**. It writes the translated titles and descriptions, shows them to you and sends them through the tool (`2 - Translate.bat --translations`, [AGENTS.md section 4](AGENTS.md#4-translating-titles-and-descriptions-yourself-no-gemini--tłumaczenie-tytułów-i-opisów-bez-gemini)), so manual translations stay safe. Each video is a separate request in the chat instead of one click for the whole channel.
 
 ## Captions
 
