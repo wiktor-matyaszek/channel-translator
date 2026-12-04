@@ -6,6 +6,12 @@ Darmowe narzędzie, które tłumaczy Twój kanał YouTube na inne języki: **tyt
 
 Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł i opis w kilkunastu językach. Gdy zmienisz tytuł, kolejne uruchomienie odświeży tłumaczenia.
 
+| Przed: 1 język | Po: 13 języków |
+|---|---|
+| ![YouTube Studio, karta Języki przed Channel Translator: jeden język](docs/img/before.png) | ![YouTube Studio, karta Języki po Channel Translator: tytuły i opisy w 13 językach, napisy i dubbing w większości z nich](docs/img/after.png) |
+
+<sub>YouTube Studio → Języki. Dubbing (kolumna Dźwięk) pochodzi z opcjonalnego modułu zaawansowanego.</sub>
+
 **Koszt: 0 zł.** YouTube Data API (darmowe 10 000 jednostek dziennie) i Gemini API (darmowy plan).
 
 ## Szybki start
