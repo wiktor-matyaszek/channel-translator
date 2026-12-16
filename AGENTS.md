@@ -32,6 +32,7 @@ Checks you can run yourself at any time (none of them prints a secret):
 | Gemini key present | `[bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))` | `True` (`False` is fine if the user chose to translate with you, section 4) |
 | signed in | `Test-Path data\token.json` | `True` |
 | preview works | `& ".\2 - Translate.bat" --dry-run --limit 1` | a file in `data\preview\` |
+| translation overview | `& ".\3 - Report.bat" --no-open`, then open `data\report.html` | the report (holds titles: do not paste it anywhere) |
 | last errors | `Get-Content data\logs\channel-translator.log -Tail 40` | read it, it holds no secrets; titles may be private |
 
 Common failures:
@@ -96,13 +97,16 @@ After a send, the translations count as the tool's own: when the user changes th
 ## 5. Project map
 
 ```
-1 - Setup.bat, 2 - Translate.bat   → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
+1 - Setup.bat, 2 - Translate.bat,
+3 - Report.bat                     → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
 advanced/*.bat                     → app/run.ps1 <task>  (dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
 app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
 app/translate.py     titles + descriptions of videos, then playlists and the channel (full runs only): plan_video →
                      Gemini (1 request/item) or --translations file (videos) → localize() → videos/playlists/channels.update
+app/report.py        read-only HTML report data/report.html: per item and language auto/manual/stale/missing,
+                     captions and dubbing from state.json (never captions.list: 50 units per video)
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
 app/dub.py           dubbing (separate venv app/.venv-dub, Python 3.12, CUDA): Chatterbox + Whisper check
 app/spoken_numbers.py, app/dub_names.py, app/upload_dub.py

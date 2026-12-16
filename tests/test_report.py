@@ -1,0 +1,62 @@
+"""HTML report: statuses per language, captions and dubbing from the state, safe HTML."""
+import argparse
+
+from conftest import DATA, FakeYouTube, HttpError, channel, playlist, video
+
+
+def full_run(tr, monkeypatch, yt):
+    monkeypatch.setattr(tr, "youtube_client", lambda: yt)
+    import googleapiclient.errors as ge
+    monkeypatch.setattr(ge, "HttpError", HttpError)
+    tr.run(argparse.Namespace(dry_run=False, limit=0, video=None, force=False, auth_only=False,
+                              verbose=False, translations=None))
+
+
+def test_statuses_and_render(env, monkeypatch):
+    tr, cfg = env
+    import report
+    monkeypatch.setattr(report, "load_config", lambda: cfg)
+    yt = FakeYouTube(
+        videos=[video("v1", title="Pierwszy <script>alert(1)</script>"),
+                video("v2", locs={"de": {"title": "Von Hand", "description": "x"}}),
+                video("v3", title="Stary"),
+                video("v4", default="en")],
+        playlists=[playlist("PL1")], channel=channel())
+    full_run(tr, monkeypatch, yt)
+    yt.video_items["v3"]["snippet"]["title"] = "Nowy"            # original changed after translation
+
+    state = tr.load_state()
+    state.setdefault("captions", {})["v1"] = {"en": "hash"}
+    state["dubbing_uploaded"] = {"v1": ["de"]}
+    (DATA / "captions" / "v2").mkdir(parents=True)
+    (DATA / "captions" / "v2" / "en.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHi\n", encoding="utf-8")
+    quota = tr.Quota(state, 10000)
+
+    d = report.collect(yt, cfg, state, quota)
+    cells = {r["id"]: r["cells"] for r in d["videos"]}
+    assert cells["v1"]["en"]["title"] == report.AUTO
+    assert cells["v2"]["de"]["title"] == report.MANUAL
+    assert cells["v3"]["en"]["title"] == report.STALE
+    assert cells["v4"]["en"]["title"] == report.OTHER
+    assert cells["v1"]["en"]["captions"] == "sent" and cells["v1"]["de"]["dub"] is True
+    assert cells["v2"]["en"]["captions"] == "waiting"
+    assert d["playlists"][0]["cells"]["en"]["title"] == report.AUTO
+    assert d["channel_rows"][0]["cells"]["de"]["title"] == report.AUTO
+    assert yt.updates and all(u for u in yt.updates)               # collect() itself never writes
+    n = len(yt.updates)
+    report.collect(yt, cfg, state, quota)
+    assert len(yt.updates) == n
+
+    page = report.render(d)
+    assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
+    assert "studio.youtube.com/video/v1/translations" in page
+    assert page.count("<tr data-t=") == 4 + 1 + 1                 # videos + playlist + channel
+
+
+def test_channel_without_language_note(env, monkeypatch):
+    tr, cfg = env
+    import report
+    yt = FakeYouTube(videos=[video("v1")], channel=channel(default=None))
+    d = report.collect(yt, cfg, tr.load_state(), tr.Quota(tr.load_state(), 10000))
+    assert d["channel_has_lang"] is False
+    assert "Customization" in report.render(d)

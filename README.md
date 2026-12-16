@@ -59,6 +59,14 @@ Upload a video (ideally scheduled or unlisted, so translations are ready before 
 > [!NOTE]
 > Every 7 days Google asks you to sign in again: the browser opens by itself, you pick the account and click **Continue**.
 
+## Report
+
+Double-click **`3 - Report.bat`** to see your whole channel at a glance: every video, playlist and the channel itself, language by language. It shows which translations the tool wrote, which you typed by hand, which will be refreshed because the original changed, and where captions and dubbing are uploaded. It opens in your browser, changes nothing on YouTube and uses a few quota units. The file is `data\report.html` (it holds your titles, so keep it to yourself).
+
+![Translation report: progress cards and a table of videos by language (sample data)](docs/img/report-en.png)
+
+<sub>Example with sample data.</sub>
+
 ## What it does
 
 | Module | What it does | Needs |
@@ -199,6 +207,7 @@ Commands for advanced users (in the project folder):
 |---|---|
 | `1 - Setup.bat` | setup wizard |
 | `2 - Translate.bat` | everyday translation |
+| `3 - Report.bat` | report of your channel's translations (`data\report.html`) |
 | `advanced\` | dubbing and scheduled runs |
 | `app\` | program code (Python) |
 | `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |

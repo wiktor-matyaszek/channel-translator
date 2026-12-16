@@ -59,6 +59,14 @@ Wrzuć film (najlepiej jako zaplanowany albo niepubliczny, żeby tłumaczenia by
 > [!NOTE]
 > Co 7 dni Google poprosi o ponowne logowanie: przeglądarka otworzy się sama, klikasz konto i **Kontynuuj**.
 
+## Raport
+
+Kliknij dwa razy **`3 - Report.bat`**, żeby zobaczyć cały kanał w jednym miejscu: każdy film, playlistę i sam kanał, język po języku. Raport pokazuje, które tłumaczenia napisało narzędzie, które wpisałeś ręcznie, które się odświeżą, bo zmienił się oryginał, oraz gdzie są wgrane napisy i dubbing. Otwiera się w przeglądarce, niczego nie zmienia na YouTube i zużywa kilka jednostek limitu. Plik to `data\report.html` (są w nim Twoje tytuły, więc zatrzymaj go dla siebie).
+
+![Raport tłumaczeń: kafelki z postępem i tabela filmów według języków (dane przykładowe)](docs/img/report-pl.png)
+
+<sub>Przykład na danych przykładowych.</sub>
+
 ## Co potrafi
 
 | Moduł | Co robi | Wymaga |
@@ -199,6 +207,7 @@ Komendy dla zaawansowanych (w folderze projektu):
 |---|---|
 | `1 - Setup.bat` | kreator konfiguracji |
 | `2 - Translate.bat` | codzienne tłumaczenie |
+| `3 - Report.bat` | raport tłumaczeń kanału (`data\report.html`) |
 | `advanced\` | dubbing i automat |
 | `app\` | kod programu (Python) |
 | `data\` | **Twoje** ustawienia, klucze, napisy, dubbing; tworzony przy konfiguracji, nigdy nie trafia do gita |

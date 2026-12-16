@@ -62,7 +62,7 @@ class FakeYouTube:
         class Langs:
             def list(self, **kw):
                 return Call(lambda: {"items": [{"snippet": {"hl": h}} for h in
-                                               ("pl", "en", "en-US", "de", "es", "fr", "uk", "cs")]})
+                                               ("pl", "en", "en-US", "de", "es", "fr", "pt", "it", "uk", "cs")]})
         return Langs()
 
 

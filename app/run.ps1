@@ -1,5 +1,5 @@
 ﻿# Channel Translator launcher: finds or installs Python, prepares the environment and starts a task.
-# Called by the .bat files:  run.ps1 <setup|translate|video-list|dub-install|dub-generate|dub-upload|schedule-on|schedule-off> [args]
+# Called by the .bat files:  run.ps1 <setup|translate|report|video-list|dub-install|dub-generate|dub-upload|schedule-on|schedule-off> [args]
 # No param() block on purpose: it would make PowerShell swallow options like -v (as -Verbose).
 $Task = if ($args.Count -gt 0) { [string]$args[0] } else { "" }
 $Rest = @($args | Select-Object -Skip 1)
@@ -114,6 +114,12 @@ switch ($Task) {
         elseif ($Rest -contains "--dry-run") { & $Py (Join-Path $App "captions.py") --dry-run }
         elseif (-not ($Rest -contains "--auth-only")) { & $Py (Join-Path $App "captions.py") }
         exit $code
+    }
+    "report" {
+        Assert-Configured
+        Initialize-Venv $Py (Join-Path $App "requirements.txt") "3" "Python.Python.3.13"
+        & $Py (Join-Path $App "report.py") @Rest
+        exit $LASTEXITCODE
     }
     "video-list" {
         Assert-Configured
