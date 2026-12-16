@@ -55,7 +55,7 @@ function Get-Python([string]$Version, [string]$WingetId) {
                   "Python $Version not found. Installing it (winget). If asked to agree to terms, confirm.")
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
         Write-Host (M "Brak programu winget. Zainstaluj Pythona ręcznie ze strony python.org (zaznacz 'Add python.exe to PATH'), potem uruchom ten plik ponownie." `
-                      "winget is missing. Install Python from python.org (tick 'Add python.exe to PATH'), then run this file again.")
+                      "winget is missing. Install Python from python.org (tick 'Add python.exe to PATH'), then run this file again.") -ForegroundColor Red
         Start-Process "https://www.python.org/downloads/windows/"
         exit 1
     }
@@ -64,7 +64,7 @@ function Get-Python([string]$Version, [string]$WingetId) {
     $p = Find-Python $Version
     if (-not $p) {
         Write-Host (M "Python zainstalowany, ale jeszcze niewidoczny. Zamknij to okno i uruchom plik ponownie." `
-                      "Python installed but not visible yet. Close this window and run the file again.")
+                      "Python installed but not visible yet. Close this window and run the file again.") -ForegroundColor Yellow
         exit 1
     }
     return $p
@@ -77,7 +77,7 @@ function Initialize-Venv([string]$VenvPy, [string]$Requirements, [string]$Versio
         $base = Get-Python $Version $WingetId
         Write-Host (M "Tworzę środowisko Pythona (jednorazowo)..." "Creating the Python environment (once)...")
         & $base -m venv $venvDir
-        if (-not (Test-Path $VenvPy)) { Write-Host (M "Nie udało się utworzyć środowiska." "Could not create the environment."); exit 1 }
+        if (-not (Test-Path $VenvPy)) { Write-Host (M "Nie udało się utworzyć środowiska." "Could not create the environment.") -ForegroundColor Red; exit 1 }
     }
     $hash = (Get-FileHash $Requirements -Algorithm SHA256).Hash
     $marker = Join-Path $venvDir "installed.txt"
@@ -85,7 +85,7 @@ function Initialize-Venv([string]$VenvPy, [string]$Requirements, [string]$Versio
         Write-Host (M "Instaluję potrzebne biblioteki (kilka minut przy pierwszym razie)..." "Installing the required libraries (a few minutes the first time)...")
         & $VenvPy -m pip install --upgrade pip --quiet --disable-pip-version-check
         & $VenvPy -m pip install -r $Requirements --quiet --disable-pip-version-check
-        if ($LASTEXITCODE -ne 0) { Write-Host (M "Instalacja bibliotek nieudana (sprawdź internet i spróbuj ponownie)." "Installing libraries failed (check the internet and try again)."); exit 1 }
+        if ($LASTEXITCODE -ne 0) { Write-Host (M "Instalacja bibliotek nieudana (sprawdź internet i spróbuj ponownie)." "Installing libraries failed (check the internet and try again).") -ForegroundColor Red; exit 1 }
         Set-Content -Path $marker -Value $hash
     }
 }
@@ -93,7 +93,7 @@ function Initialize-Venv([string]$VenvPy, [string]$Requirements, [string]$Versio
 function Assert-Configured {
     if (-not (Test-Path $Py) -or -not (Test-Path (Join-Path $Data "config.toml"))) {
         Write-Host (M "Channel Translator nie jest jeszcze skonfigurowany. Kliknij dwa razy '1 - Setup.bat'." `
-                      "Channel Translator is not set up yet. Double-click '1 - Setup.bat'.")
+                      "Channel Translator is not set up yet. Double-click '1 - Setup.bat'.") -ForegroundColor Yellow
         exit 1
     }
 }
@@ -129,11 +129,11 @@ switch ($Task) {
         }
         Initialize-Venv $PyDub (Join-Path $App "requirements-dub.txt") "3.12" "Python.Python.3.12"
         Write-Host (M "Gotowe. Nagraj 10-20 s swojego głosu (bez muzyki) i zapisz jako data\voice_sample.wav." `
-                      "Done. Record 10-20 s of your voice (no music) and save it as data\voice_sample.wav.")
+                      "Done. Record 10-20 s of your voice (no music) and save it as data\voice_sample.wav.") -ForegroundColor Green
     }
     "dub-generate" {
         Assert-Configured
-        if (-not (Test-Path $PyDub)) { Write-Host (M "Najpierw: advanced\Install dubbing.bat" "First run: advanced\Install dubbing.bat"); exit 1 }
+        if (-not (Test-Path $PyDub)) { Write-Host (M "Najpierw: advanced\Install dubbing.bat" "First run: advanced\Install dubbing.bat") -ForegroundColor Yellow; exit 1 }
         $host.UI.RawUI.WindowTitle = (M "Dubbing - nie zamykaj" "Dubbing - keep open")
         & $PyDub -X utf8 (Join-Path $App "dub.py") --all @Rest
         exit $LASTEXITCODE
@@ -153,11 +153,11 @@ switch ($Task) {
             -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
         Register-ScheduledTask -TaskName "Channel-Translator-auto" -Action $action -Trigger $trigger -Settings $settings `
             -Description "Channel Translator: translations every 3 hours" -Force | Out-Null
-        Write-Host (M "Włączone: tłumaczenie co 3 godziny. Logi: data\logs\channel-translator.log" "On: translation every 3 hours. Logs: data\logs\channel-translator.log")
+        Write-Host (M "Włączone: tłumaczenie co 3 godziny. Logi: data\logs\channel-translator.log" "On: translation every 3 hours. Logs: data\logs\channel-translator.log") -ForegroundColor Green
     }
     "schedule-off" {
         Unregister-ScheduledTask -TaskName "Channel-Translator-auto" -Confirm:$false -ErrorAction SilentlyContinue
         Write-Host (M "Wyłączone." "Off.")
     }
-    default { Write-Host "Unknown task: $Task"; exit 2 }
+    default { Write-Host "Unknown task: $Task" -ForegroundColor Red; exit 2 }
 }

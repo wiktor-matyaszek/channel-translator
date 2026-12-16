@@ -71,6 +71,28 @@ def setup_console() -> None:
         os.system("")  # turns on colours (ANSI) in the old Windows console
 
 
+class ConsoleFormatter(logging.Formatter):
+    """Console only: errors red, warnings yellow, successes (log_ok) green. The log file stays plain text."""
+    COLOURS = {"error": "\033[31m", "warning": "\033[33m", "ok": "\033[32m"}
+
+    def __init__(self, colour: bool):
+        super().__init__("%(message)s")
+        self.colour = colour
+
+    def format(self, record: logging.LogRecord) -> str:
+        msg = super().format(record)
+        if not self.colour:
+            return msg
+        kind = ("error" if record.levelno >= logging.ERROR else "warning" if record.levelno >= logging.WARNING
+                else "ok" if getattr(record, "ok", False) else None)
+        return f"{self.COLOURS[kind]}{msg}\033[0m" if kind else msg
+
+
+def log_ok(msg: str, *args) -> None:
+    """A success message: green in the console."""
+    log.info(msg, *args, extra={"ok": True})
+
+
 def setup_logging(verbose: bool = False) -> None:
     """Console: short messages. File data/logs/channel-translator.log: everything, including error details."""
     if log.handlers:
@@ -81,7 +103,7 @@ def setup_logging(verbose: bool = False) -> None:
     file_h.setFormatter(fmt)
     file_h.setLevel(logging.DEBUG)
     console = logging.StreamHandler(sys.stdout)
-    console.setFormatter(logging.Formatter("%(message)s"))
+    console.setFormatter(ConsoleFormatter(sys.stdout.isatty() and not os.environ.get("NO_COLOR")))
     console.setLevel(logging.DEBUG if verbose else logging.INFO)
     log.addHandler(file_h)
     log.addHandler(console)

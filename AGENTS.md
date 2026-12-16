@@ -117,6 +117,7 @@ Invariants when changing code:
 - `build_update` must send the full editable `snippet` (title, description, tags, categoryId, defaultAudioLanguage, defaultLanguage): the YouTube API clears omitted fields.
 - Quota costs: `videos.update` 50, `captions.insert` 400, `captions.list`/`captions.delete` 50, list calls 1.
 - Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
+- Console colours: success lines use `log_ok` (green), problems `log.warning` (yellow) / `log.error` (red); a `SystemExit("message")` from `run()` is shown in red. Colours appear only in an interactive console without `NO_COLOR`; the log file stays plain.
 - PowerShell 5.1 treats typographic quotes („ ” “) as string delimiters: never use them inside strings in `.ps1` files. `run.ps1` has no `param()` block on purpose (it would swallow `-v` as `-Verbose`).
 
 Offline self-test (no keys, no network):

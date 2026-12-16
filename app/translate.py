@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 
 import banner
 from common import (CLIENT_SECRET, PREVIEW_DIR, TOKEN_FILE, QuotaExhausted, gemini_key, load_config,
-                    load_state, log, save_state, setup_console, setup_logging, t)
+                    load_state, log, log_ok, save_state, setup_console, setup_logging, t)
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 TITLE_MAX = 100          # YouTube limit (characters)
@@ -421,7 +421,7 @@ def run(args) -> int:
 
     yt = youtube_client()
     if args.auth_only:
-        log.info(t("Zalogowano do YouTube.", "Signed in to YouTube."))
+        log_ok(t("Zalogowano do YouTube.", "Signed in to YouTube."))
         return 0
 
     from googleapiclient.errors import HttpError
@@ -455,7 +455,7 @@ def run(args) -> int:
             save_state(state)
             if reason:
                 log.info(t("Uwaga: %s.", "Note: %s."), reason)
-            log.info(t("Zapisałem szablon %s (języki: %s). Wpisz tłumaczenia tytułu i opisu, potem uruchom to samo "
+            log_ok(t("Zapisałem szablon %s (języki: %s). Wpisz tłumaczenia tytułu i opisu, potem uruchom to samo "
                        "polecenie ponownie. Nic nie trafiło na YouTube.",
                        "Template saved to %s (languages: %s). Fill in the translated title and description, then run "
                        "the same command again. Nothing was sent to YouTube."), path, ", ".join(todo) or "-")
@@ -564,14 +564,15 @@ def run(args) -> int:
                                     "updated": dt.datetime.now().isoformat(timespec="seconds")}
         save_state(state)
         done += 1
-        log.info(t("   OK, zapisano języki: %s", "   OK, languages saved: %s"), len(new_locs))
+        log_ok(t("   OK, zapisano języki: %s", "   OK, languages saved: %s"), len(new_locs))
 
     save_state(state)
+    summary = log.warning if errors else log_ok
     if args.dry_run:
-        log.info(t("Koniec podglądu: %s filmów (pliki w data/preview), błędy: %s.",
+        summary(t("Koniec podglądu: %s filmów (pliki w data/preview), błędy: %s.",
                    "Preview done: %s videos (files in data/preview), errors: %s."), done, errors)
     else:
-        log.info(t("Koniec: zaktualizowano %s filmów, błędy: %s. Limit YouTube dziś: %s/%s.",
+        summary(t("Koniec: zaktualizowano %s filmów, błędy: %s. Limit YouTube dziś: %s/%s.",
                    "Done: %s videos updated, errors: %s. YouTube quota today: %s/%s."), done, errors, quota.used, quota.budget)
     return 1 if errors and not done else 0
 
@@ -599,7 +600,10 @@ def main() -> int:
     setup_logging(args.verbose)
     try:
         return run(args)
-    except SystemExit:
+    except SystemExit as e:
+        if isinstance(e.code, str):  # a message for the user: red in the console, also in the log file
+            log.error(e.code)
+            return 1
         raise
     except Exception as e:
         log.error(t("Nieoczekiwany błąd: %s. Szczegóły: data/logs/channel-translator.log",

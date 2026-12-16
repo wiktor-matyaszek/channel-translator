@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 import translate as tr
-from common import (CAPTION_ORDER, CAPTIONS_DIR, VIDEO_LIST, load_config, load_state, log, save_state,
+from common import (CAPTION_ORDER, CAPTIONS_DIR, VIDEO_LIST, load_config, load_state, log, log_ok, save_state,
                     setup_console, setup_logging, t)
 
 INSERT_COST = 400   # captions.insert
@@ -231,11 +231,11 @@ def upload(args) -> int:
         sent.setdefault(vid, {})[lang] = digest
         save_state(state)
         done += 1
-        log.info(t("   OK, napisy %s → %s", "   OK, captions %s → %s"), lang, vid)
+        log_ok(t("   OK, napisy %s → %s", "   OK, captions %s → %s"), lang, vid)
 
     save_state(state)
     left = len(todo) - done - skipped
-    log.info(t("Napisy: wysłano %s, zostało %s%s. Limit YouTube dziś: %s/%s",
+    (log.info if left else log_ok)(t("Napisy: wysłano %s, zostało %s%s. Limit YouTube dziś: %s/%s",
                "Captions: uploaded %s, left %s%s. YouTube quota today: %s/%s"), done, left,
              t(" (dokończy kolejne uruchomienie, jutro)", " (the next run finishes them, tomorrow)") if left else "",
              quota.used, quota.budget)
@@ -262,7 +262,10 @@ def main() -> int:
         return 0
     try:
         return build_video_list() if args.video_list else upload(args)
-    except SystemExit:
+    except SystemExit as e:
+        if isinstance(e.code, str):  # a message for the user: red in the console, also in the log file
+            log.error(e.code)
+            return 1
         raise
     except Exception as e:
         log.error(t("Nieoczekiwany błąd: %s. Szczegóły: data/logs/channel-translator.log",
