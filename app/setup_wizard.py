@@ -385,50 +385,42 @@ def check_gemini_key(key: str) -> bool | None:
         return None
 
 
-def store_gemini_key(key: str) -> None:
+CONFIG_KEY = {"gemini": "api_key", "openai": "openai_key", "claude": "claude_key", "deepl": "deepl_key"}
+
+
+def store_key(name: str, key: str) -> None:
+    """Windows: the user's environment variable (never a file). Other systems: data/config.toml."""
+    env = c.KEY_ENV[name]
     if sys.platform == "win32":
         import ctypes
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_SET_VALUE) as k:
-            winreg.SetValueEx(k, "GEMINI_API_KEY", 0, winreg.REG_SZ, key)
+            winreg.SetValueEx(k, env, 0, winreg.REG_SZ, key)
         # tell Windows the environment changed, so new windows see the key
         ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 2000, None)
-        os.environ["GEMINI_API_KEY"] = key
-        ok(t("Klucz zapisany w zmiennej środowiskowej GEMINI_API_KEY Twojego konta Windows (nie w żadnym pliku).",
-             "Key saved in your Windows user's GEMINI_API_KEY environment variable (not in any file)."))
+        os.environ[env] = key
+        ok(t(f"Klucz zapisany w zmiennej środowiskowej {env} Twojego konta Windows (nie w żadnym pliku).",
+             f"Key saved in your Windows user's {env} environment variable (not in any file)."))
     else:
         values = current_values()
-        values["api_key"] = key
+        values[CONFIG_KEY[name]] = key
         save_config(values)
         ok(t("Klucz zapisany w data/config.toml.", "Key saved in data/config.toml."))
 
 
-def step_gemini() -> None:
-    step(2, "Darmowy klucz Gemini (tłumaczenie)", "Free Gemini key (translation)")
-    key = c.gemini_key(c.load_config() if c.CONFIG_FILE.exists() else {})
-    if key and check_gemini_key(key) is not False:
-        ok(t("Gotowe wcześniej: klucz Gemini działa.", "Done before: the Gemini key works."))
-        return
-    if key:
-        warn(t("Zapisany klucz Gemini nie działa (usunięty albo błędny). Utwórz nowy.",
-               "The saved Gemini key does not work (deleted or wrong). Create a new one."))
-    print(t("Klucz Gemini pozwala tłumaczyć automatycznie, jednym kliknięciem „2 - Translate.bat”.\n"
-            "Bez klucza tłumaczysz z asystentem AI (Claude Code, Cursor, Codex…): on pisze tłumaczenia, a narzędzie je wysyła.",
-            "A Gemini key lets you translate automatically, with one click on '2 - Translate.bat'.\n"
-            "Without a key you translate with an AI assistant (Claude Code, Cursor, Codex…): it writes the translations, the tool sends them."))
-    choice = ask(t("Enter = zdobądź darmowy klucz (polecane), b = bez klucza, z asystentem AI",
-                   "Enter = get a free key (recommended), b = no key, use an AI assistant")).lower()
-    if choice.startswith(("b", "n")):
-        warn(t("Bez klucza Gemini. Tłumaczenia: AGENTS.md, punkt 4. Klucz dodasz później, uruchamiając ten kreator ponownie.",
-               "No Gemini key. Translations: AGENTS.md, section 4. You can add a key later by running this wizard again."))
-        return
-    open_page("https://aistudio.google.com/apikey")
-    bullet(t(["Zaloguj się tym samym kontem Google.",
-              "Kliknij Utwórz klucz interfejsu API (Create API key). Jeśli pojawi się wybór projektu, wskaż Channel Translator.",
-              "Skopiuj klucz."],
-             ["Sign in with the same Google account.",
-              "Click Create API key. If asked for a project, choose Channel Translator.",
-              "Copy the key."]))
+def store_gemini_key(key: str) -> None:
+    store_key("gemini", key)
+
+
+def save_service(name: str, **fields) -> None:
+    values = current_values()
+    values["provider"] = name
+    values.update(fields)
+    save_config(values)
+
+
+def ask_key(name: str, check) -> str:
+    """Hidden prompt for a key; checks it with check(key) -> True / False / None and saves it."""
     while True:
         try:
             key = getpass.getpass(t("Wklej klucz i naciśnij Enter (klucz nie będzie widoczny): ",
@@ -439,16 +431,166 @@ def step_gemini() -> None:
             warn(t("To nie wygląda na klucz. Spróbuj jeszcze raz (Ctrl+V albo prawy przycisk myszy).",
                    "That does not look like a key. Try again (Ctrl+V or right mouse button)."))
             continue
-        result = check_gemini_key(key)
+        result = check(key)
         if result is False:
-            warn(t("Google odrzucił ten klucz. Skopiuj go jeszcze raz z AI Studio.",
-                   "Google rejected this key. Copy it again from AI Studio."))
+            warn(t("Usługa odrzuciła ten klucz. Skopiuj go jeszcze raz.", "The service rejected this key. Copy it again."))
             continue
         if result is None:
             warn(t("Nie udało się sprawdzić klucza (brak internetu?). Zapisuję go mimo to.",
                    "Could not check the key (no internet?). Saving it anyway."))
-        store_gemini_key(key)
+        store_key(name, key)
+        return key
+
+
+def pick_model(models: list[str], current: str = "") -> str:
+    """Numbered list of models; Enter keeps the current one."""
+    if not models:
+        return ask(t("Wpisz nazwę modelu", "Type the model name"), current)
+    shown = models[:30]
+    for i, m in enumerate(shown, 1):
+        print(f"   {i:>2}. {m}")
+    while True:
+        choice = ask(t("Numer albo nazwa modelu", "Model number or name"), current)
+        if choice.isdigit() and 1 <= int(choice) <= len(shown):
+            return shown[int(choice) - 1]
+        if choice:
+            return choice
+
+
+def service_ready(cfg: dict) -> bool:
+    """True when translating with the chosen service needs nothing more from the user."""
+    import providers
+    name = providers.provider(cfg)
+    if name == "gemini":
+        key = c.gemini_key(cfg)
+        return bool(key) and check_gemini_key(key) is not False
+    if name == "local":
+        return bool(cfg.get("local", {}).get("model"))
+    key = c.api_key(cfg, name)
+    if not key or (name == "openai" and not cfg.get("openai", {}).get("model")):
+        return False
+    return providers.check_key(cfg, name, key) is not False
+
+
+def translation_configured(cfg: dict) -> bool:
+    """A key (or a local model) is set, without asking any server."""
+    import providers
+    name = providers.provider(cfg)
+    if name == "local":
+        return bool(cfg.get("local", {}).get("model"))
+    return bool(c.api_key(cfg, name))
+
+
+def setup_gemini() -> bool:
+    open_page("https://aistudio.google.com/apikey")
+    bullet(t(["Zaloguj się tym samym kontem Google.",
+              "Kliknij Utwórz klucz interfejsu API (Create API key). Jeśli pojawi się wybór projektu, wskaż Channel Translator.",
+              "Skopiuj klucz."],
+             ["Sign in with the same Google account.",
+              "Click Create API key. If asked for a project, choose Channel Translator.",
+              "Copy the key."]))
+    ask_key("gemini", check_gemini_key)
+    save_service("gemini")
+    return True
+
+
+def setup_openai() -> bool:
+    import providers
+    open_page("https://platform.openai.com/api-keys")
+    bullet(t(["Zaloguj się na platform.openai.com (to inne konto rozliczeń niż ChatGPT Plus: API jest płatne osobno, w Billing doładuj środki).",
+              "Kliknij Create new secret key, nazwij go Channel Translator i skopiuj."],
+             ["Sign in at platform.openai.com (billed separately from ChatGPT Plus: the API is paid, add credits under Billing).",
+              "Click Create new secret key, name it Channel Translator and copy it."]))
+    cfg = {"openai": {}}
+    key = ask_key("openai", lambda k: providers.check_key(cfg, "openai", k))
+    try:
+        models = providers.list_models(cfg, "openai", key)
+    except Exception:
+        models = []
+    print(t("Wybierz model. Tańsze modele (mini, nano) zwykle wystarczają do tytułów i opisów.",
+            "Pick a model. Cheaper models (mini, nano) are usually enough for titles and descriptions."))
+    save_service("openai", openai_model=pick_model(models, current_values()["openai_model"]))
+    return True
+
+
+def setup_claude() -> bool:
+    import providers
+    open_page("https://console.anthropic.com/settings/keys")
+    bullet(t(["Zaloguj się do konsoli Anthropic (to inne konto rozliczeń niż Claude.ai: API jest płatne osobno, w Billing doładuj środki).",
+              "Kliknij Create Key, nazwij go Channel Translator i skopiuj."],
+             ["Sign in to the Anthropic Console (billed separately from Claude.ai: the API is paid, add credits under Billing).",
+              "Click Create Key, name it Channel Translator and copy it."]))
+    ask_key("claude", lambda k: providers.check_key({}, "claude", k))
+    print(t(f"Model: {providers.CLAUDE_DEFAULT_MODEL} (najlepsza jakość). Tańszy model wpiszesz w data/config.toml: [claude] model.",
+            f"Model: {providers.CLAUDE_DEFAULT_MODEL} (best quality). A cheaper model can be set in data/config.toml: [claude] model."))
+    save_service("claude")
+    return True
+
+
+def setup_deepl() -> bool:
+    import providers
+    open_page("https://www.deepl.com/your-account/keys")
+    bullet(t(["Załóż konto DeepL API Free (to nie to samo co subskrypcja tłumacza DeepL Pro).",
+              "W zakładce API Keys skopiuj klucz (darmowy kończy się na :fx)."],
+             ["Create a DeepL API Free account (not the same as a DeepL Pro translator subscription).",
+              "Under API Keys, copy the key (a free one ends with :fx)."]))
+    print(t("DeepL tłumaczy dosłowniej: nie korzysta z opisu kanału ani słownika, a hashtagi zostawia bez zmian.",
+            "DeepL translates more literally: it does not use the channel description or glossary, and keeps hashtags unchanged."))
+    ask_key("deepl", lambda k: providers.check_key({}, "deepl", k))
+    save_service("deepl")
+    return True
+
+
+def setup_local() -> bool:
+    import providers
+    print(t("Model lokalny działa na Twoim komputerze, za darmo, ale potrzebuje mocnej karty graficznej.\n"
+            "Zainstaluj Ollamę (https://ollama.com) albo LM Studio, pobierz model (np. w Ollamie: ollama pull <nazwa>) i zostaw program włączony.",
+            "A local model runs on your computer for free, but needs a strong graphics card.\n"
+            "Install Ollama (https://ollama.com) or LM Studio, download a model (in Ollama: ollama pull <name>) and leave it running."))
+    url = ask(t("Adres serwera (Enter = Ollama; LM Studio: http://localhost:1234/v1)",
+                "Server address (Enter = Ollama; LM Studio: http://localhost:1234/v1)"), current_values()["local_base_url"])
+    cfg = {"local": {"base_url": url}}
+    try:
+        models = providers.list_models(cfg, "local")
+    except Exception:
+        models = []
+        warn(t("Serwer nie odpowiada. Wpisz nazwę modelu ręcznie i uruchom serwer przed tłumaczeniem.",
+               "The server does not respond. Type the model name by hand and start the server before translating."))
+    save_service("local", local_base_url=url, local_model=pick_model(models, current_values()["local_model"]))
+    return True
+
+
+def step_gemini() -> None:
+    """Step 2: which AI service translates, and its key."""
+    import providers
+    step(2, "Tłumaczenie: usługa AI i klucz", "Translation: AI service and key")
+    cfg = c.load_config() if c.CONFIG_FILE.exists() else {}
+    name = providers.provider(cfg) if cfg else "gemini"
+    if cfg and service_ready(cfg):
+        ok(t(f"Gotowe wcześniej: tłumaczy {providers.label(name)}.", f"Done before: {providers.label(name)} translates."))
+        if not yes(t("Zmienić usługę albo klucz?", "Change the service or key?"), default=False):
+            return
+    elif name == "gemini" and c.gemini_key(cfg):
+        warn(t("Zapisany klucz Gemini nie działa (usunięty albo błędny). Utwórz nowy.",
+               "The saved Gemini key does not work (deleted or wrong). Create a new one."))
+    print(t("Jak tłumaczyć tytuły i opisy?\n"
+            "   Enter = Gemini: darmowe, polecane\n"
+            "   o = OpenAI (płatne)        c = Claude (płatne)\n"
+            "   d = DeepL (darmowy miesięczny limit znaków)\n"
+            "   l = model lokalny na tym komputerze (Ollama, LM Studio; mocna karta graficzna)\n"
+            "   b = bez klucza: tłumaczysz z asystentem AI (Claude Code, Cursor, Codex…), narzędzie wysyła",
+            "How should titles and descriptions be translated?\n"
+            "   Enter = Gemini: free, recommended\n"
+            "   o = OpenAI (paid)          c = Claude (paid)\n"
+            "   d = DeepL (free monthly character limit)\n"
+            "   l = local model on this computer (Ollama, LM Studio; strong graphics card)\n"
+            "   b = no key: you translate with an AI assistant (Claude Code, Cursor, Codex…), the tool sends"))
+    choice = ask(t("Wybór", "Choice")).lower()[:1]
+    if choice in ("b", "n"):
+        warn(t("Bez klucza. Tłumaczenia: AGENTS.md, punkt 4. Usługę dodasz później, uruchamiając ten kreator ponownie.",
+               "No key. Translations: AGENTS.md, section 4. You can add a service later by running this wizard again."))
         return
+    {"o": setup_openai, "c": setup_claude, "d": setup_deepl, "l": setup_local}.get(choice, setup_gemini)()
 
 
 # ---------------------------------------------------------------- step 3: channel settings
@@ -569,9 +711,9 @@ def step_preview() -> None:
     import translate as tr
     step(5, "Podgląd i pierwsze tłumaczenie", "Preview and first translation")
     c.setup_logging()
-    if not c.gemini_key(c.load_config()):
-        ok(t("Bez klucza Gemini pomijam podgląd. Konfiguracja jest gotowa: tłumacz z asystentem AI według AGENTS.md, punkt 4.",
-             "No Gemini key, so no preview. Setup is done: translate with an AI assistant following AGENTS.md, section 4."))
+    if not translation_configured(c.load_config()):
+        ok(t("Bez usługi AI pomijam podgląd. Konfiguracja jest gotowa: tłumacz z asystentem AI według AGENTS.md, punkt 4.",
+             "No AI service, so no preview. Setup is done: translate with an AI assistant following AGENTS.md, section 4."))
         return
     already = any(v.get("auto") for v in c.load_state().get("videos", {}).values())
     if already and not yes(t("Tłumaczenia już działają na kanale. Zrobić jeszcze raz podgląd?",
@@ -623,7 +765,7 @@ def main() -> int:
         print(f"\n{R}{e}{X}")
         return 1
     print(f"\n{G}{B}" + t("Gotowe! Channel Translator jest skonfigurowany.", "All set! Channel Translator is configured.") + X)
-    if c.gemini_key(c.load_config()):
+    if translation_configured(c.load_config()):
         print(t("Na co dzień: wrzuć film na YouTube (najlepiej jako zaplanowany albo niepubliczny), potem kliknij dwa razy „2 - Translate.bat”.",
                 "Every day: upload a video to YouTube (ideally scheduled or unlisted), then double-click '2 - Translate.bat'."))
     else:
