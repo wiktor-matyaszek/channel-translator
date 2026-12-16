@@ -1,5 +1,10 @@
 # Channel Translator
 
+[![Release](https://img.shields.io/github/v/release/wiktor-matyaszek/channel-translator?color=7c3aed&label=release)](https://github.com/wiktor-matyaszek/channel-translator/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed)](LICENSE)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
+![Cost: $0](https://img.shields.io/badge/cost-%240-7c3aed)
+
 🇵🇱 [Wersja polska](README.pl.md) · [Website](https://wiktor-matyaszek.github.io/channel-translator/)
 
 A free tool that translates your YouTube channel into other languages: **titles and descriptions**, **captions** and (optionally) **dubbing in your own voice**. It runs on your Windows computer with your own free Google keys.
