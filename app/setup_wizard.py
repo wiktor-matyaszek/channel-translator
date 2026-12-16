@@ -35,6 +35,8 @@ DEFAULTS = {
     "channel_context": "",
     "do_not_translate": [],
     "mirror": {"en-US": "en"},
+    "playlists": True,
+    "channel": True,
     "glossary": {},
     "upload_source": False,
     "language_order": [],
@@ -151,6 +153,11 @@ do_not_translate = {toml_value(v["do_not_translate"])}
 # After refreshing "en", copy it to "en-US" too (only where en-US exists and nobody edited it by hand)
 mirror = {toml_value(v["mirror"])}
 
+# Also translate the titles and descriptions of your playlists, and the channel name and description
+# Tłumacz też tytuły i opisy playlist oraz nazwę i opis kanału
+playlists = {toml_value(v["playlists"])}
+channel = {toml_value(v["channel"])}
+
 # Fixed term translations: "term" = "translation" / Stałe tłumaczenia terminów
 [translation.glossary]
 {glossary}
@@ -178,7 +185,7 @@ def current_values() -> dict:
     trn, yt, cap, gem = (cfg.get(k, {}) for k in ("translation", "youtube", "captions", "gemini"))
     v.update({k: cfg[k] for k in ("ui_language", "source_language", "target_languages") if k in cfg})
     v.update({k: yt[k] for k in ("daily_quota_budget", "skip_private") if k in yt})
-    v.update({k: trn[k] for k in ("languages_per_request", "channel_context", "do_not_translate", "mirror", "glossary") if k in trn})
+    v.update({k: trn[k] for k in ("languages_per_request", "channel_context", "do_not_translate", "mirror", "playlists", "channel", "glossary") if k in trn})
     v.update({k: cap[k] for k in ("upload_source", "language_order") if k in cap})
     v.update({k: gem[k] for k in ("api_key", "models", "temperature") if k in gem})
     return v
@@ -553,8 +560,8 @@ def step_preview() -> None:
         c.save_state(state)
         step_channel(force=True)
 
-    if yes(t("Zapisać teraz tłumaczenia na YouTube dla wszystkich filmów, którym ich brakuje?",
-             "Save translations to YouTube now for every video that is missing them?")):
+    if yes(t("Zapisać teraz tłumaczenia na YouTube dla wszystkich filmów, playlist i kanału, którym ich brakuje?",
+             "Save translations to YouTube now for every video, playlist and the channel where they are missing?")):
         tr.run(argparse.Namespace(dry_run=False, limit=0, video=None, force=False, auth_only=False, verbose=False))
 
 

@@ -33,6 +33,11 @@ do_not_translate = []
 # After refreshing "en", copy it to "en-US" too (only where en-US exists and nobody edited it by hand)
 mirror = { "en-US" = "en" }
 
+# Also translate the titles and descriptions of your playlists, and the channel name and description
+# Tłumacz też tytuły i opisy playlist oraz nazwę i opis kanału
+playlists = true
+channel = true
+
 # Fixed term translations: "term" = "translation" / Stałe tłumaczenia terminów
 [translation.glossary]
 

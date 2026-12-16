@@ -54,7 +54,7 @@ Jeśli nie masz Pythona, kreator sam go zainstaluje. Możesz przerwać w dowolny
 
 ## Na co dzień
 
-Wrzuć film (najlepiej jako zaplanowany albo niepubliczny, żeby tłumaczenia były gotowe przed premierą) i kliknij dwa razy **`2 - Translate.bat`**. Skrypt sam znajdzie wszystkie filmy, którym czegoś brakuje, i dopisze tłumaczenia. Potem wyśle gotowe napisy, jeśli jakieś czekają.
+Wrzuć film (najlepiej jako zaplanowany albo niepubliczny, żeby tłumaczenia były gotowe przed premierą) i kliknij dwa razy **`2 - Translate.bat`**. Skrypt sam znajdzie wszystkie filmy, którym czegoś brakuje, i dopisze tłumaczenia, potem zrobi to samo dla playlist oraz nazwy i opisu kanału. Na koniec wyśle gotowe napisy, jeśli jakieś czekają.
 
 > [!NOTE]
 > Co 7 dni Google poprosi o ponowne logowanie: przeglądarka otworzy się sama, klikasz konto i **Kontynuuj**.
@@ -64,6 +64,7 @@ Wrzuć film (najlepiej jako zaplanowany albo niepubliczny, żeby tłumaczenia by
 | Moduł | Co robi | Wymaga |
 |---|---|---|
 | **Tytuły i opisy** | Dopisuje tłumaczenia w polu „Tłumaczenia” każdego filmu, także zaplanowanych i niepublicznych. Zachowuje linki, hashtagi, @wzmianki i znaczniki rozdziałów. | konfiguracja z kreatora |
+| **Playlisty i kanał** | To samo dla tytułów i opisów Twoich playlist oraz nazwy i opisu kanału (imię i nazwisko albo nazwa marki zostaje bez zmian). Wyłączysz to wpisem `playlists = false` / `channel = false` w `data\config.toml`. | ustawiony w Studio język oryginału kanału (dla kanału) |
 | **Napisy** | Wysyła gotowe pliki `.srt` jako ścieżki napisów. | jak wyżej + pliki SRT |
 | **Dubbing** (zaawansowane) | Zamienia przetłumaczone napisy na mowę Twoim głosem, sprawdza każde zdanie, dopasowuje do czasu filmu i miesza z muzyką. | karta NVIDIA, folder `advanced` |
 

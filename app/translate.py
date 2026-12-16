@@ -1,4 +1,4 @@
-"""Translates video titles and descriptions (YouTube "localizations") on your channel with Gemini.
+"""Translates titles and descriptions (YouTube "localizations") of your videos, playlists and channel with Gemini.
 
   python translate.py --auth-only            # sign in to YouTube once
   python translate.py --dry-run --limit 2    # preview translations without saving to YouTube
@@ -27,7 +27,8 @@ from common import (CLIENT_SECRET, PREVIEW_DIR, TOKEN_FILE, QuotaExhausted, gemi
 SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 TITLE_MAX = 100          # YouTube limit (characters)
 DESC_MAX_BYTES = 5000    # YouTube limit (UTF-8 bytes)
-UPDATE_COST = 50         # videos.update in quota units
+UPDATE_COST = 50         # videos/playlists/channels.update in quota units
+CHANNEL_DESC_MAX = 1000  # channel description limit (characters)
 
 
 class Quota:
@@ -107,12 +108,15 @@ def fit_title(title: str) -> str:
     return (cut[:space] if space > TITLE_MAX * 0.6 else cut).rstrip(" -–—|,:;")
 
 
-def fit_description(desc: str) -> str:
+def fit_description(desc: str, max_chars: int = 0) -> str:
     d = clean(desc).strip()
-    raw = d.encode("utf-8")
-    if len(raw) <= DESC_MAX_BYTES:
+    cut = d
+    if len(d.encode("utf-8")) > DESC_MAX_BYTES:
+        cut = d.encode("utf-8")[:DESC_MAX_BYTES].decode("utf-8", errors="ignore")
+    if max_chars and len(cut) > max_chars:
+        cut = cut[:max_chars]
+    if cut == d:
         return d
-    cut = raw[:DESC_MAX_BYTES].decode("utf-8", errors="ignore")
     newline = cut.rfind("\n")
     return (cut[:newline] if newline > len(cut) // 2 else cut).rstrip()
 
@@ -130,15 +134,25 @@ def parse_json_reply(text: str) -> dict:
     return json.loads(text)
 
 
-def build_prompt(cfg: dict, title: str, desc: str, langs: list[str]) -> str:
+KIND_PROMPT = {
+    "video": "the video TITLE and DESCRIPTION",
+    "playlist": "the playlist TITLE and DESCRIPTION",
+    "channel": "the channel NAME (given as TITLE) and the channel DESCRIPTION",
+}
+
+
+def build_prompt(cfg: dict, title: str, desc: str, langs: list[str], kind: str = "video") -> str:
     tr = cfg["translation"]
     dnt = ", ".join(tr.get("do_not_translate", [])) or "(none)"
     glossary = "\n".join(f"  - {k} → {v}" for k, v in tr.get("glossary", {}).items()) or "  (none)"
     context = tr.get("channel_context", "").strip()
-    return f"""You are a professional YouTube localization specialist. Translate the video TITLE and DESCRIPTION below from {cfg["source_language"]} into each of these languages: {", ".join(langs)}.
+    what = KIND_PROMPT[kind]
+    channel_rule = ("- The channel name is usually a personal or brand name: keep it exactly as it is, translate only purely "
+                    "descriptive words in it (if any). The description must stay under 1000 characters.\n" if kind == "channel" else "")
+    return f"""You are a professional YouTube localization specialist. Translate {what} below from {cfg["source_language"]} into each of these languages: {", ".join(langs)}.
 
 Rules:
-- Write it the way a native creator would title and describe this video for that market: natural and idiomatic, same promise, same tone, same level of curiosity. No word-for-word translation, and no clickbait that the original does not have.
+{channel_rule}- Write it the way a native creator would title and describe this {kind} for that market: natural and idiomatic, same promise, same tone, same level of curiosity. No word-for-word translation, and no clickbait that the original does not have.
 - Title: at most 90 characters (hard limit {TITLE_MAX}). Keep the capitalization style and emoji of the original.
 - Description: translate all human-readable text. Keep line breaks, blank lines, emoji, bullet characters and the overall layout exactly as in the original.
 - Do NOT change: URLs, e-mail addresses, @handles, numbers, prices, promo codes. Keep timestamps (e.g. 00:00, 1:23:45) exactly and translate only the chapter names after them.
@@ -168,7 +182,7 @@ class ModelUnavailable(Exception):
     """Model overloaded (503), removed (404) or keeps returning unreadable answers."""
 
 
-def translate_gemini(cfg: dict, title: str, desc: str, langs: list[str]) -> dict:
+def translate_gemini(cfg: dict, title: str, desc: str, langs: list[str], kind: str = "video") -> dict:
     g = cfg.get("gemini", {})
     key = gemini_key(cfg)
     if not key:
@@ -177,7 +191,7 @@ def translate_gemini(cfg: dict, title: str, desc: str, langs: list[str]) -> dict
                            "No Gemini key. Add one in '1 - Setup.bat' (step 2) or translate with an AI assistant: "
                            "AGENTS.md, section 4 (the --translations option)."))
     body = json.dumps({
-        "contents": [{"role": "user", "parts": [{"text": build_prompt(cfg, title, desc, langs)}]}],
+        "contents": [{"role": "user", "parts": [{"text": build_prompt(cfg, title, desc, langs, kind)}]}],
         "generationConfig": {"temperature": g.get("temperature", 0.4), "responseMimeType": "application/json"},
     }).encode("utf-8")
 
@@ -247,16 +261,16 @@ class Translator:
         self.cfg = cfg
         self.batch = cfg["translation"].get("languages_per_request", 0) or 100
 
-    def translate(self, title: str, desc: str, langs: list[str]) -> dict:
+    def translate(self, title: str, desc: str, langs: list[str], kind: str = "video") -> dict:
         out = {}
         for i in range(0, len(langs), self.batch):
             chunk = langs[i:i + self.batch]
             log.info(t("   tłumaczę: %s (zwykle 1-2 min)", "   translating: %s (usually 1-2 min)"), ", ".join(chunk))
-            out.update(translate_gemini(self.cfg, title, desc, chunk))
+            out.update(translate_gemini(self.cfg, title, desc, chunk, kind))
         missing = [l for l in langs if not (out.get(l) or {}).get("title") or leftover_lines(desc, out[l].get("description", ""))]
         if missing:  # the model sometimes skips a language or leaves lines untranslated: one more try
             log.info(t("   niepełne tłumaczenie, ponawiam: %s", "   incomplete translation, retrying: %s"), ", ".join(missing))
-            out.update(translate_gemini(self.cfg, title, desc, missing))
+            out.update(translate_gemini(self.cfg, title, desc, missing, kind))
         for l in langs:
             if (out.get(l) or {}).get("title") and (left := leftover_lines(desc, out[l].get("description", ""))):
                 log.warning(t("   %s: w opisie zostało nieprzetłumaczone: %s", "   %s: left untranslated in the description: %s"),
@@ -349,6 +363,24 @@ def fetch_videos(yt, ids: list[str], quota: Quota) -> list[dict]:
     return [by_id[i] for i in ids if i in by_id]
 
 
+def fetch_playlists(yt, quota: Quota) -> list[dict]:
+    """Playlists you created (not the automatic ones like uploads or likes)."""
+    out, page = [], None
+    while True:
+        r = yt.playlists().list(part="snippet,localizations", mine=True, maxResults=50, pageToken=page).execute()
+        quota.spend(1)
+        out += r.get("items", [])
+        page = r.get("nextPageToken")
+        if not page:
+            return out
+
+
+def fetch_channel(yt, quota: Quota) -> dict | None:
+    r = yt.channels().list(part="snippet,localizations", mine=True).execute()
+    quota.spend(1)
+    return (r.get("items") or [None])[0]
+
+
 def supported_languages(yt, quota: Quota) -> set[str]:
     r = yt.i18nLanguages().list(part="snippet").execute()
     quota.spend(1)
@@ -367,6 +399,31 @@ def build_update(video: dict, new_locs: dict, src_lang: str) -> tuple[str, dict]
     snippet = {k: sn[k] for k in ("title", "description", "tags", "categoryId", "defaultAudioLanguage") if k in sn}
     snippet["defaultLanguage"] = default
     return "snippet,localizations", {"id": video["id"], "snippet": snippet, "localizations": locs}
+
+
+def merged_locs(item: dict, new_locs: dict, default: str) -> dict:
+    sn = item["snippet"]
+    locs = dict(item.get("localizations") or {})
+    locs.update(new_locs)
+    if default in locs:  # the default-language version must match the snippet
+        locs[default] = {"title": sn["title"], "description": sn.get("description", "")}
+    return locs
+
+
+def build_playlist_update(playlist: dict, new_locs: dict, src_lang: str) -> tuple[str, dict]:
+    """Body for playlists.update: like videos, the whole editable snippet goes along (omitted fields are cleared)."""
+    sn = playlist["snippet"]
+    default = sn.get("defaultLanguage") or src_lang
+    snippet = {k: sn[k] for k in ("title", "description", "tags") if k in sn}
+    snippet["defaultLanguage"] = default
+    return "snippet,localizations", {"id": playlist["id"], "snippet": snippet,
+                                     "localizations": merged_locs(playlist, new_locs, default)}
+
+
+def build_channel_update(channel: dict, new_locs: dict) -> tuple[str, dict]:
+    """Body for channels.update: only the localizations part, so no other channel setting can change."""
+    default = channel["snippet"]["defaultLanguage"]
+    return "localizations", {"id": channel["id"], "localizations": merged_locs(channel, new_locs, default)}
 
 
 # ---------------------------------------------------------------- translations from a file (no Gemini)
@@ -466,115 +523,182 @@ def run(args) -> int:
             del file_locs[bad]
         targets = targets + [l for l in file_locs if l not in targets]
 
-    translator = Translator(cfg)
+    ctx = Ctx(args, cfg, state, quota, Translator(cfg), yt, src, file_locs, HttpError)
     skip_private = cfg.get("youtube", {}).get("skip_private", False)
-    done = errors = 0
+    counts = {"video": 0, "playlist": 0, "channel": 0}
+    errors, stopped = 0, False
 
     for v in videos:
-        if args.limit and done >= args.limit:
+        if args.limit and counts["video"] >= args.limit:
             break
-        sn = v["snippet"]
         status = v["status"]   # a scheduled premiere is also "private", but has publishAt: translate it
         if skip_private and status["privacyStatus"] == "private" and not status.get("publishAt") and not args.video:
             continue
-        vstate = state["videos"].get(v["id"], {})
-        todo, reason = plan_video(v, targets, src, vstate, args.force)
-        if reason:
-            log.debug(t("%s pomijam: %s", "%s skipped: %s"), v["id"], reason)
-        if not todo:
-            continue
-        if not args.dry_run and not quota.can(UPDATE_COST):
-            log.info(t("Dzienny budżet YouTube API wykorzystany (%s j.), reszta przy kolejnym uruchomieniu.",
-                       "Daily YouTube API budget used (%s units), the rest on the next run."), quota.used)
+        result = localize(ctx, "video", v, state["videos"], targets)
+        counts["video"] += result == "done"
+        errors += result == "error"
+        if result == "stop":
+            stopped = True
             break
 
-        log.info("» %s „%s” → %s", v["id"], sn["title"], ", ".join(todo))
-        # Translations from a preview or a failed save are reused if the original text did not change
-        src_hash = text_hash(sn["title"], sn.get("description", ""))
-        pending = vstate.get("pending", {})
-        cached = pending.get("locs", {}) if pending.get("src_hash") == src_hash else {}
-        if file_locs is not None:
-            new_locs = {l: file_locs[l] for l in todo if l in file_locs}
-            need = []
-            if left := [l for l in file_locs if l not in todo]:
-                log.info(t("   pomijam (tłumaczenie ręczne albo aktualne; nadpisanie: --force): %s",
-                           "   skipped (manual or up-to-date translation; to overwrite: --force): %s"), ", ".join(left))
-            if missing := [l for l in todo if l not in file_locs]:
-                log.info(t("   brak w pliku, zostają bez tłumaczenia: %s", "   not in the file, left untranslated: %s"),
-                         ", ".join(missing))
-        else:
-            new_locs = {l: cached[l] for l in todo if l in cached}
-            need = [l for l in todo if l not in new_locs]
-        if new_locs and file_locs is None:
-            log.info(t("   z pamięci (bez Gemini): %s", "   from cache (no Gemini): %s"), ", ".join(new_locs))
-        if need:
-            try:
-                translated = translator.translate(sn["title"], sn.get("description", ""), need)
-            except QuotaExhausted as e:
-                log.info(t("%s. Reszta przy kolejnym uruchomieniu.", "%s. The rest on the next run."), e)
-                break
-            except Exception as e:  # one broken video does not stop the rest
-                log.error(t("%s: tłumaczenie nieudane: %s", "%s: translation failed: %s"), v["id"], e)
-                log.debug("details", exc_info=True)
-                errors += 1
-                continue
-            new_locs.update({l: {"title": fit_title(x["title"]), "description": fit_description(x.get("description", ""))}
-                             for l, x in translated.items()})
-        if not new_locs:
-            continue
-        # Mirror versions (e.g. en-US = en): refreshed with their source unless someone edited them by hand
-        existing = v.get("localizations") or {}
-        for dst, src_lang in cfg["translation"].get("mirror", {}).items():
-            cur = existing.get(dst)
-            if src_lang in new_locs and cur and \
-                    vstate.get("auto", {}).get(dst) == text_hash(cur.get("title", ""), cur.get("description", "")):
-                new_locs[dst] = new_locs[src_lang]
-        vstate["pending"] = {"src_hash": src_hash, "locs": {**cached, **new_locs}}
-        state["videos"][v["id"]] = vstate
-        save_state(state)
-
-        if args.dry_run:
-            PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
-            (PREVIEW_DIR / f"{v['id']}.json").write_text(
-                json.dumps({"source": {"title": sn["title"], "description": sn.get("description", "")}, **new_locs},
-                           ensure_ascii=False, indent=2), encoding="utf-8")
-            for l, loc in new_locs.items():
-                log.info("   %-6s %s", l, loc["title"])
-            done += 1
-            continue
-
-        part, body = build_update(v, new_locs, src)
+    # Playlists and the channel itself: on a full run only (not with --video, --limit or --translations)
+    trn = cfg.get("translation", {})
+    if not (stopped or args.video or args.limit or file_locs is not None):
         try:
-            yt.videos().update(part=part, body=body).execute()
-            quota.spend(UPDATE_COST)
+            playlists = fetch_playlists(yt, quota) if trn.get("playlists", True) else []
+            channel = fetch_channel(yt, quota) if trn.get("channel", True) else None
         except HttpError as e:
-            if is_quota_error(e):
-                log.warning(t("Dzienny limit YouTube API wyczerpany, reszta jutro.", "Daily YouTube API limit used up, the rest tomorrow."))
-                quota.exhaust()
+            if not is_quota_error(e):
+                raise
+            playlists, channel, stopped = [], None, True
+            quota.exhaust()
+            log.warning(t("Dzienny limit YouTube API wyczerpany, reszta jutro.", "Daily YouTube API limit used up, the rest tomorrow."))
+        for pl in playlists:
+            result = localize(ctx, "playlist", pl, state.setdefault("playlists", {}), targets)
+            counts["playlist"] += result == "done"
+            errors += result == "error"
+            if result == "stop":
+                stopped = True
                 break
-            log.error(t("%s: zapis na YouTube nieudany (tłumaczenia zostają w pamięci): %s",
-                        "%s: saving to YouTube failed (translations kept in cache): %s"),
-                      v["id"], explain_api_error(e) or getattr(e, "reason", e))
-            errors += 1
-            continue
-
-        auto = vstate.get("auto", {})
-        auto.update({l: text_hash(loc["title"], loc["description"]) for l, loc in new_locs.items()})
-        state["videos"][v["id"]] = {"src_hash": src_hash, "auto": auto,
-                                    "updated": dt.datetime.now().isoformat(timespec="seconds")}
-        save_state(state)
-        done += 1
-        log_ok(t("   OK, zapisano języki: %s", "   OK, languages saved: %s"), len(new_locs))
+        if channel and not stopped:
+            if not channel["snippet"].get("defaultLanguage"):
+                log.info(t("Nazwa i opis kanału: pomijam, bo kanał nie ma ustawionego języka oryginału. Ustaw go w YouTube Studio: "
+                           "Dostosowywanie → Informacje podstawowe → tłumaczenia nazwy i opisu (język oryginału).",
+                           "Channel name and description: skipped, because the channel has no original language set. Set it in "
+                           "YouTube Studio: Customization → Basic info → name and description translations (original language)."))
+            else:
+                result = localize(ctx, "channel", channel, state.setdefault("channels", {}), targets)
+                counts["channel"] += result == "done"
+                errors += result == "error"
 
     save_state(state)
     summary = log.warning if errors else log_ok
+    extra = ""
+    if counts["playlist"] or counts["channel"]:
+        extra = t(f", playlist: {counts['playlist']}, kanał: {'tak' if counts['channel'] else 'nie'}",
+                  f", playlists: {counts['playlist']}, channel: {'yes' if counts['channel'] else 'no'}")
     if args.dry_run:
-        summary(t("Koniec podglądu: %s filmów (pliki w data/preview), błędy: %s.",
-                   "Preview done: %s videos (files in data/preview), errors: %s."), done, errors)
+        summary(t("Koniec podglądu: %s filmów%s (pliki w data/preview), błędy: %s.",
+                  "Preview done: %s videos%s (files in data/preview), errors: %s."), counts["video"], extra, errors)
     else:
-        summary(t("Koniec: zaktualizowano %s filmów, błędy: %s. Limit YouTube dziś: %s/%s.",
-                   "Done: %s videos updated, errors: %s. YouTube quota today: %s/%s."), done, errors, quota.used, quota.budget)
+        summary(t("Koniec: zaktualizowano %s filmów%s, błędy: %s. Limit YouTube dziś: %s/%s.",
+                  "Done: %s videos updated%s, errors: %s. YouTube quota today: %s/%s."),
+                counts["video"], extra, errors, quota.used, quota.budget)
+    done = sum(counts.values())
     return 1 if errors and not done else 0
+
+
+class Ctx:
+    """Everything localize() needs from one run."""
+
+    def __init__(self, args, cfg, state, quota, translator, yt, src, file_locs, http_error):
+        self.args, self.cfg, self.state, self.quota = args, cfg, state, quota
+        self.translator, self.yt, self.src, self.file_locs, self.HttpError = translator, yt, src, file_locs, http_error
+
+
+KIND_LABEL = {"video": ("", ""), "playlist": ("playlista ", "playlist "), "channel": ("kanał ", "channel ")}
+
+
+def localize(ctx: Ctx, kind: str, item: dict, store: dict, targets: list[str]) -> str:
+    """Translates one video, playlist or the channel and saves it on YouTube (or as a preview with --dry-run).
+    Returns "done", "skip", "error" or "stop" (quota or Gemini limit: stop the run)."""
+    args, cfg, quota = ctx.args, ctx.cfg, ctx.quota
+    sn = item["snippet"]
+    istate = store.get(item["id"], {})
+    todo, reason = plan_video(item, targets, ctx.src, istate, args.force)
+    if reason:
+        log.debug(t("%s pomijam: %s", "%s skipped: %s"), item["id"], reason)
+    if not todo:
+        return "skip"
+    if not args.dry_run and not quota.can(UPDATE_COST):
+        log.info(t("Dzienny budżet YouTube API wykorzystany (%s j.), reszta przy kolejnym uruchomieniu.",
+                   "Daily YouTube API budget used (%s units), the rest on the next run."), quota.used)
+        return "stop"
+
+    log.info("» %s%s „%s” → %s", t(*KIND_LABEL[kind]), item["id"], sn["title"], ", ".join(todo))
+    # Translations from a preview or a failed save are reused if the original text did not change
+    src_hash = text_hash(sn["title"], sn.get("description", ""))
+    pending = istate.get("pending", {})
+    cached = pending.get("locs", {}) if pending.get("src_hash") == src_hash else {}
+    file_locs = ctx.file_locs if kind == "video" else None
+    if file_locs is not None:
+        new_locs = {l: file_locs[l] for l in todo if l in file_locs}
+        need = []
+        if left := [l for l in file_locs if l not in todo]:
+            log.info(t("   pomijam (tłumaczenie ręczne albo aktualne; nadpisanie: --force): %s",
+                       "   skipped (manual or up-to-date translation; to overwrite: --force): %s"), ", ".join(left))
+        if missing := [l for l in todo if l not in file_locs]:
+            log.info(t("   brak w pliku, zostają bez tłumaczenia: %s", "   not in the file, left untranslated: %s"),
+                     ", ".join(missing))
+    else:
+        new_locs = {l: cached[l] for l in todo if l in cached}
+        need = [l for l in todo if l not in new_locs]
+    if new_locs and file_locs is None:
+        log.info(t("   z pamięci (bez Gemini): %s", "   from cache (no Gemini): %s"), ", ".join(new_locs))
+    desc_max = CHANNEL_DESC_MAX if kind == "channel" else 0
+    if need:
+        try:
+            translated = ctx.translator.translate(sn["title"], sn.get("description", ""), need, kind)
+        except QuotaExhausted as e:
+            log.info(t("%s. Reszta przy kolejnym uruchomieniu.", "%s. The rest on the next run."), e)
+            return "stop"
+        except Exception as e:  # one broken item does not stop the rest
+            log.error(t("%s: tłumaczenie nieudane: %s", "%s: translation failed: %s"), item["id"], e)
+            log.debug("details", exc_info=True)
+            return "error"
+        new_locs.update({l: {"title": fit_title(x["title"]), "description": fit_description(x.get("description", ""), desc_max)}
+                         for l, x in translated.items()})
+    if not new_locs:
+        return "skip"
+    # Mirror versions (e.g. en-US = en): refreshed with their source unless someone edited them by hand
+    existing = item.get("localizations") or {}
+    for dst, src_lang in cfg["translation"].get("mirror", {}).items():
+        cur = existing.get(dst)
+        if src_lang in new_locs and cur and \
+                istate.get("auto", {}).get(dst) == text_hash(cur.get("title", ""), cur.get("description", "")):
+            new_locs[dst] = new_locs[src_lang]
+    istate["pending"] = {"src_hash": src_hash, "locs": {**cached, **new_locs}}
+    store[item["id"]] = istate
+    save_state(ctx.state)
+
+    if args.dry_run:
+        PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+        name = {"video": item["id"], "playlist": f"playlist-{item['id']}", "channel": "channel"}[kind]
+        (PREVIEW_DIR / f"{name}.json").write_text(
+            json.dumps({"source": {"title": sn["title"], "description": sn.get("description", "")}, **new_locs},
+                       ensure_ascii=False, indent=2), encoding="utf-8")
+        for l, loc in new_locs.items():
+            log.info("   %-6s %s", l, loc["title"])
+        return "done"
+
+    if kind == "video":
+        part, body = build_update(item, new_locs, ctx.src)
+        endpoint = ctx.yt.videos()
+    elif kind == "playlist":
+        part, body = build_playlist_update(item, new_locs, ctx.src)
+        endpoint = ctx.yt.playlists()
+    else:
+        part, body = build_channel_update(item, new_locs)
+        endpoint = ctx.yt.channels()
+    try:
+        endpoint.update(part=part, body=body).execute()
+        quota.spend(UPDATE_COST)
+    except ctx.HttpError as e:
+        if is_quota_error(e):
+            log.warning(t("Dzienny limit YouTube API wyczerpany, reszta jutro.", "Daily YouTube API limit used up, the rest tomorrow."))
+            quota.exhaust()
+            return "stop"
+        log.error(t("%s: zapis na YouTube nieudany (tłumaczenia zostają w pamięci): %s",
+                    "%s: saving to YouTube failed (translations kept in cache): %s"),
+                  item["id"], explain_api_error(e) or getattr(e, "reason", e))
+        return "error"
+
+    auto = istate.get("auto", {})
+    auto.update({l: text_hash(loc["title"], loc["description"]) for l, loc in new_locs.items()})
+    store[item["id"]] = {"src_hash": src_hash, "auto": auto, "updated": dt.datetime.now().isoformat(timespec="seconds")}
+    save_state(ctx.state)
+    log_ok(t("   OK, zapisano języki: %s", "   OK, languages saved: %s"), len(new_locs))
+    return "done"
 
 
 def main() -> int:

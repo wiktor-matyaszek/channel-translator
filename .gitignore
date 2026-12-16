@@ -16,3 +16,6 @@ config.toml
 .venv-dub/
 __pycache__/
 *.pyc
+
+# Tests / Testy
+.pytest_cache/

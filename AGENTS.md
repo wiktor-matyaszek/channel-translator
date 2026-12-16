@@ -101,7 +101,8 @@ advanced/*.bat                     → app/run.ps1 <task>  (dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
 app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
-app/translate.py     titles + descriptions: plan_video → Gemini (1 request/video) or --translations file → videos.update
+app/translate.py     titles + descriptions of videos, then playlists and the channel (full runs only): plan_video →
+                     Gemini (1 request/item) or --translations file (videos) → localize() → videos/playlists/channels.update
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
 app/dub.py           dubbing (separate venv app/.venv-dub, Python 3.12, CUDA): Chatterbox + Whisper check
 app/spoken_numbers.py, app/dub_names.py, app/upload_dub.py
@@ -115,7 +116,9 @@ Invariants when changing code:
 
 - A translation counts as the script's own only while its hash matches `state.json` → `videos.<id>.auto.<lang>`. Breaking this makes the script overwrite manual translations.
 - `build_update` must send the full editable `snippet` (title, description, tags, categoryId, defaultAudioLanguage, defaultLanguage): the YouTube API clears omitted fields.
-- Quota costs: `videos.update` 50, `captions.insert` 400, `captions.list`/`captions.delete` 50, list calls 1.
+- `build_playlist_update` sends the whole editable playlist snippet; `build_channel_update` sends only `part=localizations` (never brandingSettings), and the channel is skipped while it has no default language.
+- Quota costs: `videos.update`, `playlists.update`, `channels.update` 50, `captions.insert` 400, `captions.list`/`captions.delete` 50, list calls 1.
+- Tests: `python -m pytest tests` (fake YouTube and Gemini, temporary data folder, no network). Add a test for every behaviour change.
 - Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
 - Console colours: success lines use `log_ok` (green), problems `log.warning` (yellow) / `log.error` (red); a `SystemExit("message")` from `run()` is shown in red. Colours appear only in an interactive console without `NO_COLOR`; the log file stays plain.
 - PowerShell 5.1 treats typographic quotes („ ” “) as string delimiters: never use them inside strings in `.ps1` files. `run.ps1` has no `param()` block on purpose (it would swallow `-v` as `-Verbose`).

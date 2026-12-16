@@ -54,7 +54,7 @@ No Python? The wizard installs it. You can stop at any point: run it again and i
 
 ## Every day
 
-Upload a video (ideally scheduled or unlisted, so translations are ready before it goes live) and double-click **`2 - Translate.bat`**. It finds every video that is missing translations and adds them, then uploads any captions that are waiting.
+Upload a video (ideally scheduled or unlisted, so translations are ready before it goes live) and double-click **`2 - Translate.bat`**. It finds every video that is missing translations and adds them, does the same for your playlists and the channel name and description, then uploads any captions that are waiting.
 
 > [!NOTE]
 > Every 7 days Google asks you to sign in again: the browser opens by itself, you pick the account and click **Continue**.
@@ -64,6 +64,7 @@ Upload a video (ideally scheduled or unlisted, so translations are ready before 
 | Module | What it does | Needs |
 |---|---|---|
 | **Titles and descriptions** | Adds translations to the "Translations" field of every video, including scheduled and unlisted ones. Keeps links, hashtags, @mentions and chapter timestamps intact. | the setup wizard |
+| **Playlists and channel** | The same for the titles and descriptions of your playlists and for the channel name and description (a personal or brand name stays as it is). Turn off with `playlists = false` / `channel = false` in `data\config.toml`. | the channel's original language set in Studio (for the channel) |
 | **Captions** | Uploads ready `.srt` files as caption tracks. | the same + SRT files |
 | **Dubbing** (advanced) | Turns translated captions into speech in your voice, checks every sentence, fits it to the video timing and mixes it with the music. | NVIDIA GPU, `advanced` folder |
 
