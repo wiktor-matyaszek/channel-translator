@@ -48,6 +48,30 @@ channel = true
 # true = also upload captions in the source language (YouTube already makes automatic ones)
 upload_source = false
 
+[ai]
+# Service that translates titles and descriptions / Usługa, która tłumaczy tytuły i opisy:
+# "gemini" (free / darmowa), "openai", "claude", "deepl", "local" (Ollama, LM Studio on this computer / na tym komputerze)
+provider = "gemini"
+
+[openai]
+# On Windows the key is kept in the OPENAI_API_KEY environment variable, not here.
+api_key = ""
+model = ""
+
+[claude]
+# On Windows the key is kept in ANTHROPIC_API_KEY, not here (an "ant auth login" sign-in works too).
+api_key = ""
+model = "claude-opus-5-5"
+
+[deepl]
+# On Windows the key is kept in DEEPL_API_KEY, not here. Free API keys end with ":fx".
+api_key = ""
+
+[local]
+# Any OpenAI-compatible server on this computer: Ollama http://localhost:11434/v1, LM Studio http://localhost:1234/v1
+base_url = "http://localhost:11434/v1"
+model = ""
+
 [gemini]
 # On Windows the key is kept in the GEMINI_API_KEY environment variable, not here.
 api_key = ""

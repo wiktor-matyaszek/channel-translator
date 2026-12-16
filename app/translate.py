@@ -1,4 +1,5 @@
-"""Translates titles and descriptions (YouTube "localizations") of your videos, playlists and channel with Gemini.
+"""Translates titles and descriptions (YouTube "localizations") of your videos, playlists and channel
+with Gemini or another AI service (providers.py: OpenAI, Claude, DeepL, a local model).
 
   python translate.py --auth-only            # sign in to YouTube once
   python translate.py --dry-run --limit 2    # preview translations without saving to YouTube
@@ -21,6 +22,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import banner
+import providers
+from providers import ModelUnavailable, parse_json_reply
 from common import (CLIENT_SECRET, PREVIEW_DIR, TOKEN_FILE, QuotaExhausted, gemini_key, load_config,
                     load_state, log, log_ok, save_state, setup_console, setup_logging, t)
 
@@ -129,11 +132,6 @@ def leftover_lines(src: str, translated: str) -> list[str]:
             and not re.search(r"https?://|^[#@]", line)]
 
 
-def parse_json_reply(text: str) -> dict:
-    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
-    return json.loads(text)
-
-
 KIND_PROMPT = {
     "video": "the video TITLE and DESCRIPTION",
     "playlist": "the playlist TITLE and DESCRIPTION",
@@ -176,10 +174,6 @@ If the description is empty, return an empty string for it.
 # ---------------------------------------------------------------- Gemini
 
 EXHAUSTED_MODELS: set[str] = set()   # models whose daily limit ran out during this run
-
-
-class ModelUnavailable(Exception):
-    """Model overloaded (503), removed (404) or keeps returning unreadable answers."""
 
 
 def translate_gemini(cfg: dict, title: str, desc: str, langs: list[str], kind: str = "video") -> dict:
@@ -256,6 +250,19 @@ def gemini_call(key: str, model: str, body: bytes) -> dict:
     raise ModelUnavailable(t("brak poprawnej odpowiedzi po 5 próbach", "no valid answer after 5 attempts"))
 
 
+def translate_ai(cfg: dict, title: str, desc: str, langs: list[str], kind: str = "video") -> dict:
+    """{lang: {title, description}} from the AI service chosen in data/config.toml ([ai] provider)."""
+    name = providers.provider(cfg)
+    if name == "gemini":
+        return translate_gemini(cfg, title, desc, langs, kind)
+    if name == "deepl":
+        return providers.deepl_translate(cfg, title, desc, langs)
+    prompt = build_prompt(cfg, title, desc, langs, kind)
+    if name == "claude":
+        return providers.claude_json(cfg, prompt, langs)
+    return providers.openai_json(cfg, name, prompt)
+
+
 class Translator:
     def __init__(self, cfg: dict):
         self.cfg = cfg
@@ -266,11 +273,11 @@ class Translator:
         for i in range(0, len(langs), self.batch):
             chunk = langs[i:i + self.batch]
             log.info(t("   tłumaczę: %s (zwykle 1-2 min)", "   translating: %s (usually 1-2 min)"), ", ".join(chunk))
-            out.update(translate_gemini(self.cfg, title, desc, chunk, kind))
+            out.update(translate_ai(self.cfg, title, desc, chunk, kind))
         missing = [l for l in langs if not (out.get(l) or {}).get("title") or leftover_lines(desc, out[l].get("description", ""))]
-        if missing:  # the model sometimes skips a language or leaves lines untranslated: one more try
+        if missing and providers.provider(self.cfg) != "deepl":   # DeepL: a retry would give the same text  # the model sometimes skips a language or leaves lines untranslated: one more try
             log.info(t("   niepełne tłumaczenie, ponawiam: %s", "   incomplete translation, retrying: %s"), ", ".join(missing))
-            out.update(translate_gemini(self.cfg, title, desc, missing, kind))
+            out.update(translate_ai(self.cfg, title, desc, missing, kind))
         for l in langs:
             if (out.get(l) or {}).get("title") and (left := leftover_lines(desc, out[l].get("description", ""))):
                 log.warning(t("   %s: w opisie zostało nieprzetłumaczone: %s", "   %s: left untranslated in the description: %s"),

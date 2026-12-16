@@ -41,6 +41,14 @@ DEFAULTS = {
     "upload_source": False,
     "language_order": [],
     "api_key": "",
+    "provider": "gemini",
+    "openai_key": "",
+    "openai_model": "",
+    "claude_key": "",
+    "claude_model": "claude-opus-5-5",
+    "deepl_key": "",
+    "local_base_url": "http://localhost:11434/v1",
+    "local_model": "",
     "models": ["gemini-flash-latest", "gemini-flash-lite-latest"],
     "temperature": 0.4,
 }
@@ -168,6 +176,30 @@ channel = {toml_value(v["channel"])}
 # true = also upload captions in the source language (YouTube already makes automatic ones)
 upload_source = {toml_value(v["upload_source"])}
 
+[ai]
+# Service that translates titles and descriptions / Usługa, która tłumaczy tytuły i opisy:
+# "gemini" (free / darmowa), "openai", "claude", "deepl", "local" (Ollama, LM Studio on this computer / na tym komputerze)
+provider = {toml_value(v["provider"])}
+
+[openai]
+# On Windows the key is kept in the OPENAI_API_KEY environment variable, not here.
+api_key = {toml_value(v["openai_key"])}
+model = {toml_value(v["openai_model"])}
+
+[claude]
+# On Windows the key is kept in ANTHROPIC_API_KEY, not here (an "ant auth login" sign-in works too).
+api_key = {toml_value(v["claude_key"])}
+model = {toml_value(v["claude_model"])}
+
+[deepl]
+# On Windows the key is kept in DEEPL_API_KEY, not here. Free API keys end with ":fx".
+api_key = {toml_value(v["deepl_key"])}
+
+[local]
+# Any OpenAI-compatible server on this computer: Ollama http://localhost:11434/v1, LM Studio http://localhost:1234/v1
+base_url = {toml_value(v["local_base_url"])}
+model = {toml_value(v["local_model"])}
+
 [gemini]
 # On Windows the key is kept in the GEMINI_API_KEY environment variable, not here.
 api_key = {toml_value(v["api_key"])}
@@ -188,6 +220,13 @@ def current_values() -> dict:
     v.update({k: trn[k] for k in ("languages_per_request", "channel_context", "do_not_translate", "mirror", "playlists", "channel", "glossary") if k in trn})
     v.update({k: cap[k] for k in ("upload_source", "language_order") if k in cap})
     v.update({k: gem[k] for k in ("api_key", "models", "temperature") if k in gem})
+    v["provider"] = cfg.get("ai", {}).get("provider", v["provider"])
+    for sec, keys in (("openai", ("api_key", "model")), ("claude", ("api_key", "model")), ("deepl", ("api_key",)),
+                      ("local", ("base_url", "model"))):
+        for k in keys:
+            name = f"{sec}_{'key' if k == 'api_key' else k}"
+            if k in cfg.get(sec, {}):
+                v[name] = cfg[sec][k]
     return v
 
 

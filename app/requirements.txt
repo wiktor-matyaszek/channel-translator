@@ -4,3 +4,4 @@ google-auth>=2.30
 google-auth-oauthlib>=1.2
 google-auth-httplib2>=0.2
 tzdata>=2024.1
+anthropic>=2.22

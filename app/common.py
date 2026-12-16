@@ -150,5 +150,15 @@ def user_env(name: str) -> str:
     return value.strip().strip('"')
 
 
+# Where each AI service's key is kept: a Windows user environment variable (set by the wizard), or
+# api_key in that service's section of data/config.toml (macOS / Linux)
+KEY_ENV = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY",
+           "deepl": "DEEPL_API_KEY", "local": "LOCAL_AI_API_KEY"}
+
+
+def api_key(cfg: dict | None, name: str) -> str:
+    return user_env(KEY_ENV[name]) or (((cfg or {}).get(name, {}) or {}).get("api_key", "") or "").strip()
+
+
 def gemini_key(cfg: dict | None = None) -> str:
-    return user_env("GEMINI_API_KEY") or ((cfg or {}).get("gemini", {}).get("api_key", "") or "").strip()
+    return api_key(cfg, "gemini")
