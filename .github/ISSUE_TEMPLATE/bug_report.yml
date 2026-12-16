@@ -1,0 +1,58 @@
+name: Bug report / Zgłoś błąd
+description: Something does not work as described. / Coś nie działa tak, jak opisano.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste keys, tokens or files from the `data` folder.** Remove private video titles from logs.
+        **Nigdy nie wklejaj kluczy, tokenów ani plików z folderu `data`.** Usuń z logów prywatne tytuły filmów.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where? / Gdzie?
+      options:
+        - 1 - Setup.bat (wizard / kreator)
+        - 2 - Translate.bat (titles, playlists, channel / tytuły, playlisty, kanał)
+        - 3 - Report.bat (report / raport)
+        - Captions / Napisy
+        - Dubbing
+        - Other / Inne
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / Co się stało i czego się spodziewałeś?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it / Jak to powtórzyć
+      placeholder: |
+        1. Double-click 2 - Translate.bat
+        2. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Last lines of data\logs\channel-translator.log / Ostatnie linie logu
+      description: Without private titles. / Bez prywatnych tytułów.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or download date / Wersja albo data pobrania
+      placeholder: v1.0.0 / 2026-12-16
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / Wersja Windows
+      placeholder: Windows 11 23H2
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / Prywatność
+      options:
+        - label: I removed keys, tokens and private titles from everything I pasted. / Usunąłem klucze, tokeny i prywatne tytuły ze wszystkiego, co wkleiłem.
+          required: true

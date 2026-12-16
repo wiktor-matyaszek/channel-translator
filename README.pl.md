@@ -3,6 +3,7 @@
 <img src="docs/img/hero-pl.svg" alt="Channel Translator: Twój kanał w kilkunastu językach" width="100%">
 
 [![Wersja](https://img.shields.io/github/v/release/wiktor-matyaszek/channel-translator?color=7c3aed&label=wersja)](https://github.com/wiktor-matyaszek/channel-translator/releases/latest)
+[![Testy](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml/badge.svg)](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml)
 [![Licencja MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed&label=licencja)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
 ![Koszt: 0 zł](https://img.shields.io/badge/koszt-0%20z%C5%82-7c3aed)
@@ -212,12 +213,17 @@ Komendy dla zaawansowanych (w folderze projektu):
 | `app\` | kod programu (Python) |
 | `data\` | **Twoje** ustawienia, klucze, napisy, dubbing; tworzony przy konfiguracji, nigdy nie trafia do gita |
 | `examples\` | przykładowe formaty plików |
+| `tests\` | testy automatyczne (udawany YouTube i Gemini, bez kluczy) |
 | `AGENTS.md` | instrukcja dla asystentów AI |
 
 </details>
 
 
 Aktualizacja: pobierz nowy ZIP i rozpakuj w to samo miejsce, nadpisując pliki. Folder `data` zostaje nietknięty.
+
+## Współpraca
+
+Zgłoszenia błędów, pomysły i pull requesty są mile widziane: zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Małe zadania na pierwszy wkład mają etykietę [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue). Testy działają bez kluczy Google: `python -m pytest tests`.
 
 ## Licencja
 

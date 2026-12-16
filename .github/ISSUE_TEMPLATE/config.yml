@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup help / Pomoc w konfiguracji
+    url: https://github.com/wiktor-matyaszek/channel-translator#help-from-an-ai-assistant
+    about: Open the folder in an AI assistant and say "Help me set up Channel Translator following AGENTS.md". / Otwórz folder w asystencie AI i poproś o pomoc według AGENTS.md.
+  - name: Project website / Strona projektu
+    url: https://wiktor-matyaszek.github.io/channel-translator/
+    about: Overview, FAQ, download. / Opis, FAQ, pobieranie.

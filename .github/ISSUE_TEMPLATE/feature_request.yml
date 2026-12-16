@@ -1,0 +1,23 @@
+name: Idea / Pomysł
+description: Something that would make Channel Translator more useful. / Coś, co uczyni narzędzie bardziej przydatnym.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do on your channel? / Co chcesz zrobić na swoim kanale?
+      description: Describe the problem first, not the solution. / Najpierw problem, nie rozwiązanie.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could the tool help? / Jak narzędzie mogłoby pomóc?
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it? / Chcesz to zrobić sam?
+      options:
+        - "No, just the idea / Nie, tylko pomysł"
+        - "Yes, with some help / Tak, z pomocą"
+        - "Yes / Tak"

@@ -1,0 +1,68 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Install
+        run: python -m pip install -r app/requirements.txt pytest
+      - name: Tests (fake YouTube and Gemini, no keys, no network)
+        run: python -m pytest -q tests
+      - name: Every script compiles
+        run: python -m compileall -q app
+
+  launchers:
+    name: Windows launchers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: run.ps1 parses in Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path app\run.ps1), [ref]$null, [ref]$errors)
+          if ($errors.Count) { $errors; exit 1 }
+      - name: .bat files call existing tasks
+        shell: powershell
+        run: |
+          $tasks = Select-String -Path app\run.ps1 -Pattern '^\s{4}"([a-z-]+)" \{' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          $bad = Get-ChildItem -Recurse -Filter *.bat | Where-Object {
+            $m = Select-String -Path $_.FullName -Pattern 'run\.ps1" ([a-z-]+)'
+            $m -and ($tasks -notcontains $m.Matches[0].Groups[1].Value)
+          }
+          if ($bad) { "Unknown task in: $($bad.Name)"; exit 1 }
+
+  no-secrets:
+    name: No keys or personal data in the repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No secret files tracked
+        run: |
+          bad=$(git ls-files | grep -Ei '(^|/)(client_secret[^/]*\.json|token\.json|config\.toml|\.env)$|^data/|\.(wav|mp3)$' || true)
+          if [ -n "$bad" ]; then echo "These files must never be committed:"; echo "$bad"; exit 1; fi
+      - name: No keys in tracked files
+        run: |
+          if git grep -nE 'AIza[0-9A-Za-z_-]{35}|GOCSPX-[0-9A-Za-z_-]{20,}|ya29\.[0-9A-Za-z_-]{20,}' -- . ':!.github/workflows/tests.yml'; then
+            echo "A Google API key or OAuth secret is in the code. Remove it and revoke it."; exit 1
+          fi

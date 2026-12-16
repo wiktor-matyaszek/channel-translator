@@ -3,6 +3,7 @@
 <img src="docs/img/hero-en.svg" alt="Channel Translator: your channel in a dozen languages" width="100%">
 
 [![Release](https://img.shields.io/github/v/release/wiktor-matyaszek/channel-translator?color=7c3aed&label=release)](https://github.com/wiktor-matyaszek/channel-translator/releases/latest)
+[![Tests](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml/badge.svg)](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
 ![Cost: $0](https://img.shields.io/badge/cost-%240-7c3aed)
@@ -212,12 +213,17 @@ Commands for advanced users (in the project folder):
 | `app\` | program code (Python) |
 | `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |
 | `examples\` | sample file formats |
+| `tests\` | automated tests (fake YouTube and Gemini, no keys needed) |
 | `AGENTS.md` | instructions for AI assistants |
 
 </details>
 
 
 Updating: download the new ZIP and unzip it into the same place, overwriting files. The `data` folder stays untouched.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Small tasks for a first contribution are labelled [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue). The tests run without any Google keys: `python -m pytest tests`.
 
 ## License
 
