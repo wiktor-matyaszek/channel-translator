@@ -89,8 +89,8 @@ def show(lines_of_text: list[str], subtitle: str) -> None:
     if fancy:
         for rows in (lines_of_text, [w for line in lines_of_text for w in line.split()]):
             if max(width_of(r) for r in rows) + 2 <= columns:
-                print()
                 for r in rows:
+                    print()
                     for line in render(r):
                         print("  " + line)
                 c = SUBTITLE_COLOUR
@@ -104,4 +104,4 @@ if __name__ == "__main__":
     if sys.platform == "win32":
         os.system("")
     sys.stdout.reconfigure(encoding="utf-8")
-    show(["Wiktor Matyaszek"], "Channel Translator  ·  wiktormatyaszek.pl")
+    show(["Channel Translator"], "by Wiktor Matyaszek  ·  wiktormatyaszek.pl")

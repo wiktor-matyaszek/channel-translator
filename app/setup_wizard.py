@@ -197,7 +197,7 @@ def save_config(values: dict) -> None:
 
 def choose_language() -> None:
     values = current_values()
-    banner.show(["Wiktor Matyaszek"], "Channel Translator  ·  wiktormatyaszek.pl")
+    banner.show(["Channel Translator"], "by Wiktor Matyaszek  ·  wiktormatyaszek.pl")
     print()
     print("Wybierz język / Choose your language:   1 = Polski   2 = English")
     current = "1" if values["ui_language"] == "pl" else "2"
