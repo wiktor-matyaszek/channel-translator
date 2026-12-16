@@ -18,6 +18,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
+import banner
 import common as c
 from common import t
 
@@ -196,7 +197,8 @@ def save_config(values: dict) -> None:
 
 def choose_language() -> None:
     values = current_values()
-    print(f"\n{B}Channel Translator{X}")
+    banner.show(["Wiktor Matyaszek"], "Channel Translator  ·  wiktormatyaszek.pl")
+    print()
     print("Wybierz język / Choose your language:   1 = Polski   2 = English")
     current = "1" if values["ui_language"] == "pl" else "2"
     choice = ask("1 / 2", current if c.CONFIG_FILE.exists() else "").lower()
