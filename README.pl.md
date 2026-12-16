@@ -1,11 +1,17 @@
-# Channel Translator
+<div align="center">
+
+<img src="docs/img/hero-pl.svg" alt="Channel Translator: Twój kanał w kilkunastu językach" width="100%">
 
 [![Wersja](https://img.shields.io/github/v/release/wiktor-matyaszek/channel-translator?color=7c3aed&label=wersja)](https://github.com/wiktor-matyaszek/channel-translator/releases/latest)
 [![Licencja MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed&label=licencja)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
 ![Koszt: 0 zł](https://img.shields.io/badge/koszt-0%20z%C5%82-7c3aed)
 
+<a href="https://github.com/wiktor-matyaszek/channel-translator/archive/refs/heads/main.zip"><img src="docs/img/download-pl.svg" alt="Pobierz ZIP" height="56"></a>
+
 🇬🇧 [English version](README.md) · [Strona projektu](https://wiktor-matyaszek.github.io/channel-translator/?lang=pl)
+
+</div>
 
 Darmowe narzędzie, które tłumaczy Twój kanał YouTube na inne języki: **tytuły i opisy**, **napisy** oraz (opcjonalnie) **dubbing Twoim własnym głosem**. Działa na Twoim komputerze z Windows, na Twoich własnych, darmowych kluczach Google.
 
@@ -27,9 +33,11 @@ Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł 
 
 ## Szybki start
 
-1. **Pobierz**: na górze tej strony **Code → Download ZIP**.
+1. **Pobierz**: przycisk **Pobierz ZIP** na górze tej strony (albo **Code → Download ZIP**).
 2. **Rozpakuj** w stałe miejsce, np. `Dokumenty\ChannelTranslator`. Przed rozpakowaniem kliknij ZIP prawym przyciskiem → **Właściwości** → zaznacz **Odblokuj** → OK. Dzięki temu Windows nie będzie pytał o każdy plik.
 3. **Kliknij dwa razy `1 - Setup.bat`.** Kreator zapyta o język (polski albo angielski), a potem poprowadzi Cię krok po kroku:
+
+<p align="center"><img src="docs/img/wizard-pl.svg" alt="Kreator konfiguracji startuje w konsoli Windows: fioletowy baner, wybór języka, potem krok 1 z 5" width="100%"></p>
 
 | Krok | Co się dzieje | Czas |
 |---|---|---|
@@ -41,13 +49,15 @@ Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł 
 
 Jeśli nie masz Pythona, kreator sam go zainstaluje. Możesz przerwać w dowolnym momencie: po ponownym uruchomieniu kreator pominie to, co już zrobione.
 
-Pojawi się Windows SmartScreen („System Windows ochronił ten komputer”)? Kliknij **Więcej informacji → Uruchom mimo to**. To zwykły skrypt z tego repozytorium; możesz przeczytać jego kod w folderze `app`.
+> [!TIP]
+> Pojawi się Windows SmartScreen („System Windows ochronił ten komputer”)? Kliknij **Więcej informacji → Uruchom mimo to**. To zwykły skrypt z tego repozytorium; możesz przeczytać jego kod w folderze `app`.
 
 ## Na co dzień
 
 Wrzuć film (najlepiej jako zaplanowany albo niepubliczny, żeby tłumaczenia były gotowe przed premierą) i kliknij dwa razy **`2 - Translate.bat`**. Skrypt sam znajdzie wszystkie filmy, którym czegoś brakuje, i dopisze tłumaczenia. Potem wyśle gotowe napisy, jeśli jakieś czekają.
 
-Co 7 dni Google poprosi o ponowne logowanie: przeglądarka otworzy się sama, klikasz konto i **Kontynuuj**.
+> [!NOTE]
+> Co 7 dni Google poprosi o ponowne logowanie: przeglądarka otworzy się sama, klikasz konto i **Kontynuuj**.
 
 ## Co potrafi
 
@@ -68,7 +78,10 @@ Zasady bezpieczeństwa wbudowane w skrypt:
 
 To repozytorium **nie zawiera żadnych kluczy**. Każdy użytkownik tworzy własny projekt Google i własny klucz Gemini. Dlaczego nie wspólne logowanie: wtedy wszyscy dzieliliby jeden dzienny limit YouTube, a autor narzędzia miałby dostęp do Waszych kanałów. Narzędzie łączy się tylko z Google, bez żadnego serwera pośredniego.
 
-Wszystko, co daje dostęp do Twojego konta, ląduje w jednym folderze: **`data`**. Jest on w całości wykluczony z gita. Nie wysyłaj nikomu folderu `data` ani jego plików.
+Wszystko, co daje dostęp do Twojego konta, ląduje w jednym folderze: **`data`**. Jest on w całości wykluczony z gita.
+
+> [!WARNING]
+> Nie wysyłaj nikomu folderu `data` ani jego plików.
 
 | Co | Co daje | Gdy wycieknie |
 |---|---|---|
@@ -107,9 +120,13 @@ Formaty: folder [examples](examples).
 
 Dla każdego filmu powstają pliki `data\dubbing\Short-<tytuł>\en.mp3`, `es.mp3`, `fr.mp3`, `it.mp3`, `pt.mp3`, `ru.mp3`, `de.mp3`: Twój głos w obcym języku, dopasowany do czasu filmu i zmiksowany z muzyką.
 
-**Używaj wyłącznie własnego głosu albo głosu osoby, która się na to zgodziła.** Sprawdź też aktualne zasady YouTube dotyczące treści zmienionych lub syntetycznych.
+> [!IMPORTANT]
+> **Używaj wyłącznie własnego głosu albo głosu osoby, która się na to zgodziła.** Sprawdź też aktualne zasady YouTube dotyczące treści zmienionych lub syntetycznych.
 
 Wszystkie pliki są w folderze `advanced`:
+
+<details>
+<summary>Krok po kroku (6 kroków)</summary>
 
 1. **`Install dubbing.bat`**: instaluje Pythona 3.12, ffmpeg i modele (jednorazowo, ok. 10 GB).
 2. Nagraj 10-20 s swojego głosu (bez muzyki i pogłosu) i zapisz jako `data\voice_sample.wav`.
@@ -117,6 +134,9 @@ Wszystkie pliki są w folderze `advanced`:
 4. **`Video list for dubbing.bat`**: tworzy `data\captions\videos.json` z tytułami i długościami. Opcjonalnie dopisz każdemu filmowi `"project"`: folder z `renders\*_sfx.wav` (muzyka i efekty bez głosu). Bez tego plik ma sam głos, a YouTube przy dubbingu odtwarza tylko wgraną ścieżkę, więc film straci muzykę.
 5. **`Generate dubbing.bat`**: generuje brakujące pliki (gotowe pomija). Raport jakości zdań: `data\dubbing\_work\<ID>\<język>_report.json`.
 6. **`Upload dubbing.bat`**: otwiera stronę **Języki** filmu w Studio i kopiuje ścieżkę mp3 do schowka. W wierszu języka: **Dodaj** w kolumnie dubbingu → **Ctrl+V** → **Enter** → **Opublikuj**. W oknie skryptu: **Enter** = wgrane, **s** = pomiń plik, **f** = pomiń film, **q** = koniec. Skrypt niczego nie klika za Ciebie, więc nie łamie regulaminu YouTube.
+
+</details>
+
 
 Automat co 3 godziny: `advanced\Auto-translate every 3h - ON.bat` (wyłączenie: `... - OFF.bat`). W trybie testowym raz w tygodniu trzeba się ponownie zalogować; do tego czasu automat stoi.
 
@@ -131,6 +151,9 @@ Limit YouTube resetuje się o 9:00 czasu polskiego. Duży kanał przy pierwszym 
 
 ## Problemy
 
+<details>
+<summary>Najczęstsze problemy i rozwiązania</summary>
+
 | Objaw | Rozwiązanie |
 |---|---|
 | `Error 403: access_denied` przy logowaniu | konto nie jest na liście użytkowników testowych: `1 - Setup.bat`, krok 1.4 |
@@ -142,7 +165,13 @@ Limit YouTube resetuje się o 9:00 czasu polskiego. Duży kanał przy pierwszym 
 | „język domyślny filmu to en, a nie pl” | film ma w Studio inny język; skrypt celowo go pomija |
 | cokolwiek innego | szczegóły są w `data\logs\channel-translator.log`; pokaż ten plik asystentowi AI albo zgłoś problem (Issues), **wycinając z niego tytuły, jeśli są prywatne** |
 
+</details>
+
+
 ## Ustawienia ręcznie
+
+<details>
+<summary>Plik ustawień, kody języków, komendy dla zaawansowanych</summary>
 
 Kreator zapisuje ustawienia w `data\config.toml`. Możesz je edytować w Notatniku albo uruchomić `1 - Setup.bat` ponownie (krok 3 zapyta, czy zmienić). Wzór z opisem każdego pola: [app/config.example.toml](app/config.example.toml).
 
@@ -157,7 +186,13 @@ Komendy dla zaawansowanych (w folderze projektu):
 | `"2 - Translate.bat" --video ID --force` | jeden film od nowa, także istniejące języki (nadpisuje ręczne!) |
 | `"2 - Translate.bat" --verbose` | szczegółowy log |
 
+</details>
+
+
 ## Struktura folderu
+
+<details>
+<summary>Co jest w którym pliku i folderze</summary>
 
 | Ścieżka | Co to |
 |---|---|
@@ -168,6 +203,9 @@ Komendy dla zaawansowanych (w folderze projektu):
 | `data\` | **Twoje** ustawienia, klucze, napisy, dubbing; tworzony przy konfiguracji, nigdy nie trafia do gita |
 | `examples\` | przykładowe formaty plików |
 | `AGENTS.md` | instrukcja dla asystentów AI |
+
+</details>
+
 
 Aktualizacja: pobierz nowy ZIP i rozpakuj w to samo miejsce, nadpisując pliki. Folder `data` zostaje nietknięty.
 

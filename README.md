@@ -1,11 +1,17 @@
-# Channel Translator
+<div align="center">
+
+<img src="docs/img/hero-en.svg" alt="Channel Translator: your channel in a dozen languages" width="100%">
 
 [![Release](https://img.shields.io/github/v/release/wiktor-matyaszek/channel-translator?color=7c3aed&label=release)](https://github.com/wiktor-matyaszek/channel-translator/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
 ![Cost: $0](https://img.shields.io/badge/cost-%240-7c3aed)
 
+<a href="https://github.com/wiktor-matyaszek/channel-translator/archive/refs/heads/main.zip"><img src="docs/img/download-en.svg" alt="Download ZIP" height="56"></a>
+
 🇵🇱 [Wersja polska](README.pl.md) · [Website](https://wiktor-matyaszek.github.io/channel-translator/)
+
+</div>
 
 A free tool that translates your YouTube channel into other languages: **titles and descriptions**, **captions** and (optionally) **dubbing in your own voice**. It runs on your Windows computer with your own free Google keys.
 
@@ -27,9 +33,11 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 
 ## Quick start
 
-1. **Download**: at the top of this page, **Code → Download ZIP**.
+1. **Download**: the **Download ZIP** button at the top of this page (or **Code → Download ZIP**).
 2. **Unzip** it to a permanent place, e.g. `Documents\ChannelTranslator`. Before unzipping, right-click the ZIP → **Properties** → tick **Unblock** → OK, so Windows does not ask about every file.
 3. **Double-click `1 - Setup.bat`.** The wizard asks for your language (Polish or English), then walks you through:
+
+<p align="center"><img src="docs/img/wizard-en.svg" alt="The setup wizard starting in a Windows console: violet banner, language choice, then step 1 of 5" width="100%"></p>
 
 | Step | What happens | Time |
 |---|---|---|
@@ -41,13 +49,15 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 
 No Python? The wizard installs it. You can stop at any point: run it again and it skips what is already done.
 
-Windows SmartScreen ("Windows protected your PC")? Click **More info → Run anyway**. It is a plain script from this repository; you can read its code in the `app` folder.
+> [!TIP]
+> Windows SmartScreen ("Windows protected your PC")? Click **More info → Run anyway**. It is a plain script from this repository; you can read its code in the `app` folder.
 
 ## Every day
 
 Upload a video (ideally scheduled or unlisted, so translations are ready before it goes live) and double-click **`2 - Translate.bat`**. It finds every video that is missing translations and adds them, then uploads any captions that are waiting.
 
-Every 7 days Google asks you to sign in again: the browser opens by itself, you pick the account and click **Continue**.
+> [!NOTE]
+> Every 7 days Google asks you to sign in again: the browser opens by itself, you pick the account and click **Continue**.
 
 ## What it does
 
@@ -68,7 +78,10 @@ Built-in safety rules:
 
 This repository **contains no keys**. Every user creates their own Google project and their own Gemini key. Why not a shared sign-in: everyone would share one daily YouTube limit, and the tool's author would get access to your channel. The tool talks only to Google; there is no middle server.
 
-Everything that grants access to your account lands in one folder: **`data`**. Git ignores it as a whole. Never send anyone the `data` folder or its files.
+Everything that grants access to your account lands in one folder: **`data`**. Git ignores it as a whole.
+
+> [!WARNING]
+> Never send anyone the `data` folder or its files.
 
 | What | What it grants | If it leaks |
 |---|---|---|
@@ -107,9 +120,13 @@ Formats: the [examples](examples) folder.
 
 For each video you get `data\dubbing\Short-<title>\en.mp3`, `es.mp3`, `fr.mp3`, `it.mp3`, `pt.mp3`, `ru.mp3`, `de.mp3`: your voice in another language, fitted to the video timing and mixed with the music.
 
-**Use only your own voice or the voice of someone who agreed to it.** Also check YouTube's current rules on altered or synthetic content.
+> [!IMPORTANT]
+> **Use only your own voice or the voice of someone who agreed to it.** Also check YouTube's current rules on altered or synthetic content.
 
 Everything is in the `advanced` folder:
+
+<details>
+<summary>Step by step (6 steps)</summary>
 
 1. **`Install dubbing.bat`**: installs Python 3.12, ffmpeg and the models (once, about 10 GB).
 2. Record 10-20 s of your voice (no music, no reverb) and save it as `data\voice_sample.wav`.
@@ -117,6 +134,9 @@ Everything is in the `advanced` folder:
 4. **`Video list for dubbing.bat`**: creates `data\captions\videos.json` with titles and durations. Optionally add `"project"` to each video: a folder with `renders\*_sfx.wav` (music and effects without voice). Without it the file holds only the voice, and since YouTube plays just the uploaded track for a dub, the video loses its music.
 5. **`Generate dubbing.bat`**: creates missing files (finished ones are skipped). Per-sentence quality report: `data\dubbing\_work\<ID>\<language>_report.json`.
 6. **`Upload dubbing.bat`**: opens the video's **Languages** page in Studio and copies the mp3 path to the clipboard. In the language row: **Add** in the dubbing column → **Ctrl+V** → **Enter** → **Publish**. In the script window: **Enter** = uploaded, **s** = skip file, **f** = skip video, **q** = quit. It never clicks anything for you, so it stays within YouTube's terms.
+
+</details>
+
 
 Run every 3 hours: `advanced\Auto-translate every 3h - ON.bat` (turn off: `... - OFF.bat`). In testing mode you have to sign in again once a week; until then it waits.
 
@@ -131,6 +151,9 @@ The YouTube limit resets at midnight Pacific Time. A large channel needs a few d
 
 ## Troubleshooting
 
+<details>
+<summary>Common problems and fixes</summary>
+
 | Symptom | Fix |
 |---|---|
 | `Error 403: access_denied` at sign-in | the account is not a test user: `1 - Setup.bat`, step 1.4 |
@@ -142,7 +165,13 @@ The YouTube limit resets at midnight Pacific Time. A large channel needs a few d
 | "the video's default language is en, not pl" | the video has a different language set in Studio; skipped on purpose |
 | anything else | details are in `data\logs\channel-translator.log`; show it to an AI assistant or open an Issue, **removing titles if they are private** |
 
+</details>
+
+
 ## Settings by hand
+
+<details>
+<summary>Config file, language codes, commands for advanced users</summary>
 
 The wizard saves settings in `data\config.toml`. Edit it in Notepad or run `1 - Setup.bat` again (step 3 asks whether to change them). Template with a note on every field: [app/config.example.toml](app/config.example.toml).
 
@@ -157,7 +186,13 @@ Commands for advanced users (in the project folder):
 | `"2 - Translate.bat" --video ID --force` | redo one video, including existing languages (overwrites manual ones!) |
 | `"2 - Translate.bat" --verbose` | detailed log |
 
+</details>
+
+
 ## Folder layout
+
+<details>
+<summary>What each file and folder is</summary>
 
 | Path | What it is |
 |---|---|
@@ -168,6 +203,9 @@ Commands for advanced users (in the project folder):
 | `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |
 | `examples\` | sample file formats |
 | `AGENTS.md` | instructions for AI assistants |
+
+</details>
+
 
 Updating: download the new ZIP and unzip it into the same place, overwriting files. The `data` folder stays untouched.
 
