@@ -13,12 +13,14 @@ import datetime as dt
 import hashlib
 import json
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import banner
 from common import (CLIENT_SECRET, PREVIEW_DIR, TOKEN_FILE, QuotaExhausted, gemini_key, load_config,
                     load_state, log, save_state, setup_console, setup_logging, t)
 
@@ -591,6 +593,9 @@ def main() -> int:
         p.error("--force works only with --video ID, so you cannot overwrite the whole channel by accident")
     if args.translations and len(args.video or []) != 1:
         p.error("--translations needs exactly one --video ID")
+    if sys.stdout.isatty():  # not in AI-assistant shells or logs
+        banner.logo()
+        print()
     setup_logging(args.verbose)
     try:
         return run(args)

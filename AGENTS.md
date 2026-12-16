@@ -100,7 +100,7 @@ After a send, the translations count as the tool's own: when the user changes th
 advanced/*.bat                     → app/run.ps1 <task>  (dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
-app/banner.py        the violet pixel-font banner at the start of the wizard (plain text if NO_COLOR or a narrow window)
+app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
 app/translate.py     titles + descriptions: plan_video → Gemini (1 request/video) or --translations file → videos.update
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
 app/dub.py           dubbing (separate venv app/.venv-dub, Python 3.12, CUDA): Chatterbox + Whisper check

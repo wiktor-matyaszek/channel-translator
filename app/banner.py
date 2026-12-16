@@ -100,8 +100,13 @@ def show(lines_of_text: list[str], subtitle: str) -> None:
     print(subtitle)
 
 
+def logo() -> None:
+    """The Channel Translator banner used by the wizard and by 2 - Translate.bat."""
+    show(["Channel Translator"], "by Wiktor Matyaszek  ·  wiktormatyaszek.pl")
+
+
 if __name__ == "__main__":
     if sys.platform == "win32":
         os.system("")
     sys.stdout.reconfigure(encoding="utf-8")
-    show(["Channel Translator"], "by Wiktor Matyaszek  ·  wiktormatyaszek.pl")
+    logo()
