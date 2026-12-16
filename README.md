@@ -13,11 +13,15 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 
 ![One video in Polish, translated into 12 languages: English, Spanish, Portuguese, French, German, Italian, Russian, Ukrainian, Indonesian, Czech, Slovak, Lithuanian](docs/img/languages.svg)
 
-| Before: 1 language | After: 13 languages |
-|---|---|
-| ![YouTube Studio, Languages tab before Channel Translator: one language](docs/img/before.png) | ![YouTube Studio, Languages tab after Channel Translator: titles and descriptions in 13 languages, captions and dubbing in most of them](docs/img/after.png) |
+**Before: 1 language**
 
-<sub>YouTube Studio → Languages. Dubbing (the Audio column) comes from the optional advanced module.</sub>
+![YouTube Studio, Languages tab before Channel Translator: one language](docs/img/before.png)
+
+**After: 13 languages**
+
+![YouTube Studio, Languages tab after Channel Translator: titles and descriptions in 13 languages, captions and dubbing in most of them](docs/img/after.png)
+
+<sub>YouTube Studio → Languages (empty space between the columns trimmed). Dubbing (the Audio column) comes from the optional advanced module.</sub>
 
 **Cost: $0.** YouTube Data API (free 10,000 units per day) and the Gemini API (free tier).
 
