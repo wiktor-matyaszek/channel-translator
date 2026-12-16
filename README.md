@@ -30,7 +30,7 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 
 <sub>YouTube Studio → Languages (empty space between the columns trimmed). Dubbing (the Audio column) comes from the optional advanced module.</sub>
 
-**Cost: $0.** YouTube Data API (free 10,000 units per day) and the Gemini API (free tier).
+**Cost: $0.** YouTube Data API (free 10,000 units per day) and the Gemini API (free tier). OpenAI, Claude, DeepL or a local model can translate instead ([AI services](#ai-services)).
 
 ## Quick start
 
@@ -43,7 +43,7 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 | Step | What happens | Time |
 |---|---|---|
 | 1. YouTube access | opens the right Google Cloud pages and tells you what to click; finds the downloaded client file in your Downloads folder by itself | ~10 min |
-| 2. Gemini key | opens AI Studio, you paste the key, the wizard checks that it works; `b` skips it if you prefer to translate with an AI assistant | 1 min |
+| 2. AI service | Gemini by default (free): opens AI Studio, you paste the key, the wizard checks it. Or OpenAI, Claude, DeepL, a local model; `b` skips it if you prefer to translate with an AI assistant | 1 min |
 | 3. Channel settings | 5 questions: language, target languages, what the channel is about, tone, names to keep | 2 min |
 | 4. Sign in | you sign in in the browser, the wizard shows the channel name to confirm | 1 min |
 | 5. Preview | translates the newest video without saving to YouTube; if it looks right, saves the rest | 2 min |
@@ -59,6 +59,20 @@ Upload a video (ideally scheduled or unlisted, so translations are ready before 
 
 > [!NOTE]
 > Every 7 days Google asks you to sign in again: the browser opens by itself, you pick the account and click **Continue**.
+
+## AI services
+
+Gemini translates by default, for free. You can pick another service in the wizard (`1 - Setup.bat`, step 2) or in `data\config.toml` (`[ai] provider`):
+
+| Service | Cost | Good to know |
+|---|---|---|
+| **Gemini** (default) | free tier | one request per video, all languages at once |
+| **OpenAI** | paid per use (API credits, separate from ChatGPT Plus) | the wizard lists the models your key can use; cheaper ones (mini, nano) are usually enough |
+| **Claude** | paid per use (API credits, separate from Claude.ai) | default model `claude-opus-5-5`; a cheaper one can be set in `[claude] model`, e.g. `claude-haiku-5-5` |
+| **DeepL** | DeepL API Free: monthly character limit | more literal; ignores the channel description and glossary, keeps hashtags unchanged; links, @mentions, chapter timestamps and names from `do_not_translate` are protected |
+| **Local model** | free, runs on your computer | Ollama or LM Studio (any OpenAI-compatible server), needs a strong graphics card; quality depends on the model |
+
+Paid services bill your own account; check their current prices before translating a large channel.
 
 ## Report
 
@@ -86,7 +100,7 @@ Built-in safety rules:
 
 ## Your keys stay with you
 
-This repository **contains no keys**. Every user creates their own Google project and their own Gemini key. Why not a shared sign-in: everyone would share one daily YouTube limit, and the tool's author would get access to your channel. The tool talks only to Google; there is no middle server.
+This repository **contains no keys**. Every user creates their own Google project and their own AI key. Why not a shared sign-in: everyone would share one daily YouTube limit, and the tool's author would get access to your channel. The tool talks only to Google and the AI service you choose; there is no middle server.
 
 Everything that grants access to your account lands in one folder: **`data`**. Git ignores it as a whole.
 
@@ -98,6 +112,7 @@ Everything that grants access to your account lands in one folder: **`data`**. G
 | `data\client_secret.json` | identifies your Google app | delete the client in Google Cloud → Clients and run `1 - Setup.bat` again |
 | `data\token.json` | **management of your channel** | right away: https://myaccount.google.com/permissions → remove the app's access, then delete the file |
 | Gemini key (`GEMINI_API_KEY` Windows variable) | use of your Gemini quota | delete it at https://aistudio.google.com/apikey and run `1 - Setup.bat` again |
+| OpenAI / Claude / DeepL key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPL_API_KEY`) | **spending your paid credits** | delete it in that service's dashboard and run `1 - Setup.bat` again |
 
 ## Requirements
 
@@ -170,7 +185,9 @@ The YouTube limit resets at midnight Pacific Time. A large channel needs a few d
 | "Google hasn't verified this app" | normal, it is your own app: **Advanced → Go to Channel Translator** |
 | "This Google account has no channel" | run `1 - Setup.bat` and pick the account (or channel) with your videos when signing in |
 | "YouTube Data API v3 is not enabled" | `1 - Setup.bat`, step 1.2 |
-| "The Gemini key is invalid" | `1 - Setup.bat`, step 2 asks for a new key |
+| "The Gemini key is invalid" / "… rejected the key" | `1 - Setup.bat`, step 2 asks for a new key |
+| "Cannot reach the local model" | start Ollama or LM Studio with the model loaded, then run again |
+| "no credits" / "limit" from OpenAI, Claude or DeepL | add credits in that service's Billing, or wait for the monthly limit to reset |
 | "Daily … limit used up" | normal with a backlog; the rest goes on later runs |
 | "the video's default language is en, not pl" | the video has a different language set in Studio; skipped on purpose |
 | anything else | details are in `data\logs\channel-translator.log`; show it to an AI assistant or open an Issue, **removing titles if they are private** |
@@ -213,7 +230,7 @@ Commands for advanced users (in the project folder):
 | `app\` | program code (Python) |
 | `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |
 | `examples\` | sample file formats |
-| `tests\` | automated tests (fake YouTube and Gemini, no keys needed) |
+| `tests\` | automated tests (fake YouTube and AI services, no keys needed) |
 | `AGENTS.md` | instructions for AI assistants |
 
 </details>

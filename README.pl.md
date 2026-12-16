@@ -30,7 +30,7 @@ Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł 
 
 <sub>YouTube Studio → Języki (puste miejsce między kolumnami przycięte). Dubbing (kolumna Dźwięk) pochodzi z opcjonalnego modułu zaawansowanego.</sub>
 
-**Koszt: 0 zł.** YouTube Data API (darmowe 10 000 jednostek dziennie) i Gemini API (darmowy plan).
+**Koszt: 0 zł.** YouTube Data API (darmowe 10 000 jednostek dziennie) i Gemini API (darmowy plan). Zamiast Gemini może tłumaczyć OpenAI, Claude, DeepL albo model lokalny ([Usługi AI](#usługi-ai)).
 
 ## Szybki start
 
@@ -43,7 +43,7 @@ Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł 
 | Krok | Co się dzieje | Czas |
 |---|---|---|
 | 1. Dostęp do YouTube | kreator otwiera właściwe strony Google Cloud i mówi, co kliknąć; pobrany plik klienta sam znajduje w folderze Pobrane | ok. 10 min |
-| 2. Klucz Gemini | otwiera AI Studio, wklejasz klucz, kreator sprawdza, czy działa; `b` pomija klucz, jeśli wolisz tłumaczyć z asystentem AI | 1 min |
+| 2. Usługa AI | domyślnie Gemini (darmowe): otwiera AI Studio, wklejasz klucz, kreator go sprawdza. Albo OpenAI, Claude, DeepL, model lokalny; `b` pomija klucz, jeśli wolisz tłumaczyć z asystentem AI | 1 min |
 | 3. Ustawienia kanału | 5 pytań: język, języki docelowe, o czym jest kanał, ton, nazwy do pominięcia | 2 min |
 | 4. Logowanie | logujesz się w przeglądarce, kreator pokazuje nazwę kanału do potwierdzenia | 1 min |
 | 5. Podgląd | tłumaczy najnowszy film bez zapisu na YouTube; jeśli wynik pasuje, zapisuje resztę | 2 min |
@@ -59,6 +59,20 @@ Wrzuć film (najlepiej jako zaplanowany albo niepubliczny, żeby tłumaczenia by
 
 > [!NOTE]
 > Co 7 dni Google poprosi o ponowne logowanie: przeglądarka otworzy się sama, klikasz konto i **Kontynuuj**.
+
+## Usługi AI
+
+Domyślnie tłumaczy Gemini, za darmo. Inną usługę wybierzesz w kreatorze (`1 - Setup.bat`, krok 2) albo w `data\config.toml` (`[ai] provider`):
+
+| Usługa | Koszt | Warto wiedzieć |
+|---|---|---|
+| **Gemini** (domyślna) | darmowy plan | jedno zapytanie na film, wszystkie języki naraz |
+| **OpenAI** | płatne za użycie (środki na API, osobno od ChatGPT Plus) | kreator pokazuje modele dostępne dla Twojego klucza; zwykle wystarczą tańsze (mini, nano) |
+| **Claude** | płatne za użycie (środki na API, osobno od Claude.ai) | domyślny model `claude-opus-5-5`; tańszy ustawisz w `[claude] model`, np. `claude-haiku-5-5` |
+| **DeepL** | DeepL API Free: miesięczny limit znaków | tłumaczy dosłowniej; nie korzysta z opisu kanału ani słownika, hashtagi zostawia bez zmian; linki, @wzmianki, znaczniki rozdziałów i nazwy z `do_not_translate` są chronione |
+| **Model lokalny** | darmowy, działa na Twoim komputerze | Ollama albo LM Studio (dowolny serwer zgodny z OpenAI), potrzebna mocna karta graficzna; jakość zależy od modelu |
+
+Płatne usługi rozliczają Twoje własne konto: sprawdź aktualne ceny, zanim przetłumaczysz duży kanał.
 
 ## Raport
 
@@ -86,7 +100,7 @@ Zasady bezpieczeństwa wbudowane w skrypt:
 
 ## Twoje klucze zostają u Ciebie
 
-To repozytorium **nie zawiera żadnych kluczy**. Każdy użytkownik tworzy własny projekt Google i własny klucz Gemini. Dlaczego nie wspólne logowanie: wtedy wszyscy dzieliliby jeden dzienny limit YouTube, a autor narzędzia miałby dostęp do Waszych kanałów. Narzędzie łączy się tylko z Google, bez żadnego serwera pośredniego.
+To repozytorium **nie zawiera żadnych kluczy**. Każdy użytkownik tworzy własny projekt Google i własny klucz AI. Dlaczego nie wspólne logowanie: wtedy wszyscy dzieliliby jeden dzienny limit YouTube, a autor narzędzia miałby dostęp do Waszych kanałów. Narzędzie łączy się tylko z Google i wybraną usługą AI, bez żadnego serwera pośredniego.
 
 Wszystko, co daje dostęp do Twojego konta, ląduje w jednym folderze: **`data`**. Jest on w całości wykluczony z gita.
 
@@ -98,6 +112,7 @@ Wszystko, co daje dostęp do Twojego konta, ląduje w jednym folderze: **`data`*
 | `data\client_secret.json` | identyfikuje Twoją aplikację Google | usuń klienta w Google Cloud → Klienci i uruchom ponownie `1 - Setup.bat` |
 | `data\token.json` | **zarządzanie Twoim kanałem** | od razu: https://myaccount.google.com/permissions → usuń dostęp aplikacji, potem usuń plik |
 | klucz Gemini (zmienna `GEMINI_API_KEY` w Windows) | korzystanie z Twojego limitu Gemini | usuń klucz w https://aistudio.google.com/apikey i uruchom ponownie `1 - Setup.bat` |
+| klucz OpenAI / Claude / DeepL (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPL_API_KEY`) | **wydawanie Twoich płatnych środków** | usuń klucz w panelu tej usługi i uruchom ponownie `1 - Setup.bat` |
 
 ## Wymagania
 
@@ -170,7 +185,9 @@ Limit YouTube resetuje się o 9:00 czasu polskiego. Duży kanał przy pierwszym 
 | „Google nie zweryfikował tej aplikacji” | normalne, to Twoja aplikacja: **Zaawansowane → Otwórz Channel Translator** |
 | „To konto Google nie ma kanału” | uruchom `1 - Setup.bat` i przy logowaniu wybierz konto (albo kanał) z filmami |
 | „YouTube Data API v3 nie jest włączone” | `1 - Setup.bat`, krok 1.2 |
-| „Klucz Gemini jest nieprawidłowy” | `1 - Setup.bat`, krok 2 poprosi o nowy klucz |
+| „Klucz Gemini jest nieprawidłowy” / „… odrzucił klucz” | `1 - Setup.bat`, krok 2 poprosi o nowy klucz |
+| „Nie mogę połączyć się z modelem lokalnym” | uruchom Ollamę albo LM Studio z załadowanym modelem i spróbuj ponownie |
+| „brak środków” / „limit” z OpenAI, Claude albo DeepL | doładuj środki w Billing tej usługi albo poczekaj na odnowienie miesięcznego limitu |
 | „Dzienny limit… wyczerpany” | normalne przy zaległościach; reszta przy kolejnych uruchomieniach |
 | „język domyślny filmu to en, a nie pl” | film ma w Studio inny język; skrypt celowo go pomija |
 | cokolwiek innego | szczegóły są w `data\logs\channel-translator.log`; pokaż ten plik asystentowi AI albo zgłoś problem (Issues), **wycinając z niego tytuły, jeśli są prywatne** |
@@ -213,7 +230,7 @@ Komendy dla zaawansowanych (w folderze projektu):
 | `app\` | kod programu (Python) |
 | `data\` | **Twoje** ustawienia, klucze, napisy, dubbing; tworzony przy konfiguracji, nigdy nie trafia do gita |
 | `examples\` | przykładowe formaty plików |
-| `tests\` | testy automatyczne (udawany YouTube i Gemini, bez kluczy) |
+| `tests\` | testy automatyczne (udawany YouTube i usługi AI, bez kluczy) |
 | `AGENTS.md` | instrukcja dla asystentów AI |
 
 </details>

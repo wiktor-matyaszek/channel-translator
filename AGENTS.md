@@ -6,7 +6,7 @@ Reply in the language the user writes in. Many users write Polish. Most users ar
 
 ## 1. Hard rules
 
-1. **Never read, print, paste, upload or commit** anything in `data/` that holds access: `data/client_secret.json`, `data/token.json`, the `api_key` field of `data/config.toml`, or the value of `GEMINI_API_KEY`. To check that they exist, test for presence only:
+1. **Never read, print, paste, upload or commit** anything in `data/` that holds access: `data/client_secret.json`, `data/token.json`, any `api_key` field of `data/config.toml`, or the value of `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPL_API_KEY`. To check that they exist, test for presence only:
    ```powershell
    Test-Path data\client_secret.json; Test-Path data\token.json
    [bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))
@@ -20,7 +20,7 @@ Reply in the language the user writes in. Many users write Polish. Most users ar
 
 ## 2. Guided setup
 
-The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → Gemini key (optional: `b` skips it, see section 4) → channel settings → sign-in → preview. It skips finished steps when run again.
+The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → AI service and key (Gemini by default; OpenAI, Claude, DeepL or a local model; `b` skips it, see section 4) → channel settings → sign-in → preview. It skips finished steps when run again.
 
 Checks you can run yourself at any time (none of them prints a secret):
 
@@ -29,7 +29,7 @@ Checks you can run yourself at any time (none of them prints a secret):
 | environment installed | `Test-Path app\.venv\Scripts\python.exe` | `True` |
 | settings | `app\.venv\Scripts\python.exe -c "import tomllib;c=tomllib.load(open('data/config.toml','rb'));print(c['ui_language'],c['source_language'],c['target_languages'])"` | languages listed |
 | Desktop OAuth client present | `app\.venv\Scripts\python.exe -c "import json;print('installed' in json.load(open('data/client_secret.json')))"` | `True` (`False` = wrong client type, needs "Desktop app") |
-| Gemini key present | `[bool]([Environment]::GetEnvironmentVariable("GEMINI_API_KEY","User"))` | `True` (`False` is fine if the user chose to translate with you, section 4) |
+| AI service and key present | `app\.venv\Scripts\python.exe -c "import sys;sys.path.insert(0,'app');import common as c;cfg=c.load_config();p=cfg.get('ai',{}).get('provider','gemini');print(p, bool(c.api_key(cfg,p)))"` | provider and `True` (`False` is fine if the user chose to translate with you, section 4; `local` needs no key) |
 | signed in | `Test-Path data\token.json` | `True` |
 | preview works | `& ".\2 - Translate.bat" --dry-run --limit 1` | a file in `data\preview\` |
 | translation overview | `& ".\3 - Report.bat" --no-open`, then open `data\report.html` | the report (holds titles: do not paste it anywhere) |
@@ -105,6 +105,8 @@ app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) a
 app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
 app/translate.py     titles + descriptions of videos, then playlists and the channel (full runs only): plan_video →
                      Gemini (1 request/item) or --translations file (videos) → localize() → videos/playlists/channels.update
+app/providers.py     AI services besides Gemini: openai / local (OpenAI-compatible, urllib), claude (official
+                     anthropic SDK, JSON schema), deepl (protects links, @, #, timestamps, names)
 app/report.py        read-only HTML report data/report.html: per item and language auto/manual/stale/missing,
                      captions and dubbing from state.json (never captions.list: 50 units per video)
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
@@ -122,6 +124,7 @@ Invariants when changing code:
 - `build_update` must send the full editable `snippet` (title, description, tags, categoryId, defaultAudioLanguage, defaultLanguage): the YouTube API clears omitted fields.
 - `build_playlist_update` sends the whole editable playlist snippet; `build_channel_update` sends only `part=localizations` (never brandingSettings), and the channel is skipped while it has no default language.
 - Quota costs: `videos.update`, `playlists.update`, `channels.update` 50, `captions.insert` 400, `captions.list`/`captions.delete` 50, list calls 1.
+- An AI service returns `{lang: {title, description}}` and raises `QuotaExhausted` (stop the run), `ModelUnavailable` (skip this item) or `SystemExit(text)` (the user must fix something). Never hard-code an OpenAI model name: the wizard lists the models the key can use.
 - Tests: `python -m pytest tests` (fake YouTube and Gemini, temporary data folder, no network). Add a test for every behaviour change.
 - Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
 - Console colours: success lines use `log_ok` (green), problems `log.warning` (yellow) / `log.error` (red); a `SystemExit("message")` from `run()` is shown in red. Colours appear only in an interactive console without `NO_COLOR`; the log file stays plain.
