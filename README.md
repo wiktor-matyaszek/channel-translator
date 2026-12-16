@@ -11,6 +11,8 @@ A free tool that translates your YouTube channel into other languages: **titles 
 
 Upload a video, double-click `2 - Translate.bat`, and a minute later the video has its title and description in a dozen languages. Change the title and the next run refreshes the translations.
 
+![One video in Polish, translated into 12 languages: English, Spanish, Portuguese, French, German, Italian, Russian, Ukrainian, Indonesian, Czech, Slovak, Lithuanian](docs/img/languages.svg)
+
 | Before: 1 language | After: 13 languages |
 |---|---|
 | ![YouTube Studio, Languages tab before Channel Translator: one language](docs/img/before.png) | ![YouTube Studio, Languages tab after Channel Translator: titles and descriptions in 13 languages, captions and dubbing in most of them](docs/img/after.png) |
