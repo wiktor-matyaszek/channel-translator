@@ -57,9 +57,18 @@ def set_ui_lang(lang: str) -> None:
     _ui_lang = lang
 
 
-def t(pl: str, en: str) -> str:
-    """Message in the language chosen in the setup (ui_language in config.toml)."""
-    return pl if ui_lang() == "pl" else en
+def launcher_names(text: str) -> str:
+    """Windows starts .bat files; the launchers in mac-linux/ have the same names ending with .command."""
+    if sys.platform != "win32":
+        for name in ("1 - Setup", "2 - Translate", "3 - Report"):
+            text = text.replace(f"{name}.bat", f"{name}.command")
+    return text
+
+
+def t(pl, en):
+    """Message (or list of steps) in the language chosen in the setup (ui_language in config.toml)."""
+    chosen = pl if ui_lang() == "pl" else en
+    return [launcher_names(x) for x in chosen] if isinstance(chosen, list) else launcher_names(chosen)
 
 
 # ---------------------------------------------------------------- console and logs

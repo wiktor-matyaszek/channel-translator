@@ -99,6 +99,7 @@ After a send, the translations count as the tool's own: when the user changes th
 ```
 1 - Setup.bat, 2 - Translate.bat,
 3 - Report.bat                     → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
+mac-linux/*.command                → app/run.sh <task>   (macOS / Linux: the same tasks without dubbing and schedule)
 advanced/*.bat                     → app/run.ps1 <task>  (language suggestions, dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
@@ -131,6 +132,7 @@ Invariants when changing code:
 - Tests: `python -m pytest tests` (fake YouTube and Gemini, temporary data folder, no network). Add a test for every behaviour change.
 - Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
 - Console colours: success lines use `log_ok` (green), problems `log.warning` (yellow) / `log.error` (red); a `SystemExit("message")` from `run()` is shown in red. Colours appear only in an interactive console without `NO_COLOR`; the log file stays plain.
+- A new task or launcher goes into both `run.ps1` + `.bat` and `run.sh` + `.command` (bash 3.2, LF line endings, `git update-index --chmod=+x`). Messages name the `.bat` files; `t()` turns them into `.command` on other systems.
 - PowerShell 5.1 treats typographic quotes („ ” “) as string delimiters: never use them inside strings in `.ps1` files. `run.ps1` has no `param()` block on purpose (it would swallow `-v` as `-Verbose`).
 
 Offline self-test (no keys, no network):
@@ -141,4 +143,4 @@ $env:CHANNEL_TRANSLATOR_DATA = "$env:TEMP\channel-translator-test"; app\.venv\Sc
 
 ## 6. Other systems
 
-The Python code runs on macOS and Linux; the `.bat`/`.ps1` launchers are Windows-only. Manually: `python3 -m venv app/.venv && app/.venv/bin/pip install -r app/requirements.txt && app/.venv/bin/python app/setup_wizard.py`, then `app/.venv/bin/python app/translate.py && app/.venv/bin/python app/captions.py` for daily runs (cron for scheduling). On non-Windows systems the wizard stores the Gemini key in `data/config.toml`. Dubbing needs an NVIDIA GPU (CUDA).
+On macOS and Linux use the files in `mac-linux/` (`1 - Setup.command`, `2 - Translate.command`, `3 - Report.command`, `Suggest languages.command`); they call `app/run.sh <task>`, the counterpart of `run.ps1`, and take the same options, e.g. `"./mac-linux/2 - Translate.command" --dry-run --limit 1`. macOS Gatekeeper blocks a downloaded file the first time: System Settings → Privacy & Security → Open Anyway (the user clicks), or `bash "mac-linux/1 - Setup.command"` in Terminal. Keys are stored in `data/config.toml` (files are created readable only by the user). No automatic Python install, no dubbing, no schedule (cron can call `app/run.sh translate`). In the checks above replace `app\.venv\Scripts\python.exe` with `app/.venv/bin/python`.

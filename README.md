@@ -6,6 +6,7 @@
 [![Tests](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml/badge.svg)](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
+[![macOS | Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-beta-7c3aed)](mac-linux/README.md)
 ![Cost: $0](https://img.shields.io/badge/cost-%240-7c3aed)
 
 <a href="https://github.com/wiktor-matyaszek/channel-translator/archive/refs/heads/main.zip"><img src="docs/img/download-en.svg" alt="Download ZIP" height="56"></a>
@@ -14,7 +15,7 @@
 
 </div>
 
-A free tool that translates your YouTube channel into other languages: **titles and descriptions**, **captions** and (optionally) **dubbing in your own voice**. It runs on your Windows computer with your own free Google keys.
+A free tool that translates your YouTube channel into other languages: **titles and descriptions**, **captions** and (optionally) **dubbing in your own voice**. It runs on your own computer (Windows, or [macOS and Linux](#macos-and-linux)) with your own free Google keys.
 
 Upload a video, double-click `2 - Translate.bat`, and a minute later the video has its title and description in a dozen languages. Change the title and the next run refreshes the translations.
 
@@ -52,6 +53,17 @@ No Python? The wizard installs it. You can stop at any point: run it again and i
 
 > [!TIP]
 > Windows SmartScreen ("Windows protected your PC")? Click **More info → Run anyway**. It is a plain script from this repository; you can read its code in the `app` folder.
+
+### macOS and Linux
+
+Use the files from the **`mac-linux`** folder instead of the `.bat` files: **`1 - Setup.command`**, then every day **`2 - Translate.command`**. On a Mac, double-click them; on Linux, run them in a terminal. Everything else in this guide works the same.
+
+- The first time, macOS blocks files from the internet. How to allow them: [mac-linux/README.md](mac-linux/README.md).
+- You need Python 3.11 or newer. If it is missing, the file tells you where to get it.
+- Dubbing and the 3-hour schedule are Windows-only. Keys are kept in `data/config.toml`, readable only by your user account.
+
+> [!NOTE]
+> This part is new (beta). The launchers are tested automatically on real macOS and Ubuntu machines, but without a YouTube sign-in. Used it on your own computer? [Tell us how it went](https://github.com/wiktor-matyaszek/channel-translator/issues/3).
 
 ## Every day
 
@@ -119,15 +131,15 @@ Everything that grants access to your account lands in one folder: **`data`**. G
 |---|---|---|
 | `data\client_secret.json` | identifies your Google app | delete the client in Google Cloud → Clients and run `1 - Setup.bat` again |
 | `data\token.json` | **management of your channel** | right away: https://myaccount.google.com/permissions → remove the app's access, then delete the file |
-| Gemini key (`GEMINI_API_KEY` Windows variable) | use of your Gemini quota | delete it at https://aistudio.google.com/apikey and run `1 - Setup.bat` again |
+| Gemini key (`GEMINI_API_KEY` Windows variable; macOS and Linux: `data/config.toml`) | use of your Gemini quota | delete it at https://aistudio.google.com/apikey and run `1 - Setup.bat` again |
 | OpenAI / Claude / DeepL key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPL_API_KEY`) | **spending your paid credits** | delete it in that service's dashboard and run `1 - Setup.bat` again |
 
 ## Requirements
 
-- Windows 10 or 11.
+- Windows 10 or 11, or macOS / Linux (beta, [see above](#macos-and-linux)).
 - A Google account with a YouTube channel.
-- Python 3.11+ (the wizard installs it if missing).
-- For dubbing: an NVIDIA GPU with CUDA (tested on an RTX 3060 12 GB; smaller cards not tested).
+- Python 3.11+ (on Windows the wizard installs it if missing).
+- For dubbing: Windows and an NVIDIA GPU with CUDA (tested on an RTX 3060 12 GB; smaller cards not tested).
 
 ## Help from an AI assistant
 
@@ -234,7 +246,8 @@ Commands for advanced users (in the project folder):
 | `1 - Setup.bat` | setup wizard |
 | `2 - Translate.bat` | everyday translation |
 | `3 - Report.bat` | report of your channel's translations (`data\report.html`) |
-| `advanced\` | dubbing and scheduled runs |
+| `advanced\` | language suggestions, dubbing and scheduled runs |
+| `mac-linux\` | the same launchers for macOS and Linux |
 | `app\` | program code (Python) |
 | `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |
 | `examples\` | sample file formats |

@@ -56,3 +56,15 @@ def test_settings_file_round_trip():
         return out
     assert keys(rendered) == keys(example)          # the template lists every setting the wizard writes
     assert rendered["translation"]["playlists"] is True and rendered["translation"]["channel"] is True
+
+
+def test_messages_name_the_launcher_of_this_system(monkeypatch):
+    import sys
+
+    import common
+    common.set_ui_lang("en")
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert common.t("x", "Run '1 - Setup.bat'.") == "Run '1 - Setup.bat'."
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert common.t("x", "Run '1 - Setup.bat'.") == "Run '1 - Setup.command'."
+    assert common.t(["x"], ["Run 3 - Report.bat", "ok"]) == ["Run 3 - Report.command", "ok"]

@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, "ci/**"]
   pull_request:
 
 permissions:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -51,6 +51,41 @@ jobs:
             $m -and ($tasks -notcontains $m.Matches[0].Groups[1].Value)
           }
           if ($bad) { "Unknown task in: $($bad.Name)"; exit 1 }
+
+  mac-linux-launchers:
+    name: Launchers on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Files are executable and parse in the system bash
+        run: |
+          for f in mac-linux/*.command; do test -x "$f" || { echo "not executable: $f"; exit 1; }; /bin/bash -n "$f" || exit 1; done
+          /bin/bash -n app/run.sh
+          if command -v shellcheck >/dev/null; then shellcheck app/run.sh mac-linux/*.command; fi
+      - name: Without a setup they say what to do
+        run: |
+          out=$("./mac-linux/2 - Translate.command" </dev/null) && exit 1
+          echo "$out"; echo "$out" | grep -q "1 - Setup.command"
+      - name: Setup installs everything and starts the wizard
+        run: |
+          out=$(echo 2 | "./mac-linux/1 - Setup.command") && exit 1
+          echo "$out"
+          echo "$out" | grep -q "Step 1/5" && echo "$out" | grep -q "Run '1 - Setup.command' again"
+          grep -q 'ui_language = "en"' data/config.toml
+      - name: After the setup the tools start and ask for the sign-in
+        run: |
+          for f in "2 - Translate" "3 - Report" "Suggest languages"; do
+            out=$("./mac-linux/$f.command" </dev/null 2>&1) || true; echo "== $f"; echo "$out"
+            echo "$out" | grep -q "1 - Setup.command" || exit 1
+            if echo "$out" | grep -q "Installing"; then echo "installed twice"; exit 1; fi
+          done
 
   no-secrets:
     name: No keys or personal data in the repository

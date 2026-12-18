@@ -6,6 +6,7 @@
 [![Testy](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml/badge.svg)](https://github.com/wiktor-matyaszek/channel-translator/actions/workflows/tests.yml)
 [![Licencja MIT](https://img.shields.io/github/license/wiktor-matyaszek/channel-translator?color=7c3aed&label=licencja)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7c3aed)
+[![macOS | Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-beta-7c3aed)](mac-linux/README.md)
 ![Koszt: 0 zł](https://img.shields.io/badge/koszt-0%20z%C5%82-7c3aed)
 
 <a href="https://github.com/wiktor-matyaszek/channel-translator/archive/refs/heads/main.zip"><img src="docs/img/download-pl.svg" alt="Pobierz ZIP" height="56"></a>
@@ -14,7 +15,7 @@
 
 </div>
 
-Darmowe narzędzie, które tłumaczy Twój kanał YouTube na inne języki: **tytuły i opisy**, **napisy** oraz (opcjonalnie) **dubbing Twoim własnym głosem**. Działa na Twoim komputerze z Windows, na Twoich własnych, darmowych kluczach Google.
+Darmowe narzędzie, które tłumaczy Twój kanał YouTube na inne języki: **tytuły i opisy**, **napisy** oraz (opcjonalnie) **dubbing Twoim własnym głosem**. Działa na Twoim komputerze (Windows albo [macOS i Linux](#macos-i-linux)), na Twoich własnych, darmowych kluczach Google.
 
 Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł i opis w kilkunastu językach. Gdy zmienisz tytuł, kolejne uruchomienie odświeży tłumaczenia.
 
@@ -52,6 +53,17 @@ Jeśli nie masz Pythona, kreator sam go zainstaluje. Możesz przerwać w dowolny
 
 > [!TIP]
 > Pojawi się Windows SmartScreen („System Windows ochronił ten komputer”)? Kliknij **Więcej informacji → Uruchom mimo to**. To zwykły skrypt z tego repozytorium; możesz przeczytać jego kod w folderze `app`.
+
+### macOS i Linux
+
+Zamiast plików `.bat` używaj plików z folderu **`mac-linux`**: **`1 - Setup.command`**, a potem na co dzień **`2 - Translate.command`**. Na Macu klikasz je dwa razy, na Linuksie uruchamiasz w terminalu. Reszta tej instrukcji działa tak samo.
+
+- Za pierwszym razem macOS blokuje pliki z internetu. Jak je odblokować: [mac-linux/README.md](mac-linux/README.md).
+- Potrzebny jest Python 3.11 lub nowszy. Gdy go brakuje, plik powie, skąd go wziąć.
+- Dubbing i automat co 3 godziny działają tylko na Windows. Klucze są w `data/config.toml`, czytelnym tylko dla Twojego konta na komputerze.
+
+> [!NOTE]
+> To nowość (beta). Pliki startowe są automatycznie sprawdzane na prawdziwych komputerach z macOS i Ubuntu, ale bez logowania do YouTube. Masz to uruchomione u siebie? [Napisz, jak poszło](https://github.com/wiktor-matyaszek/channel-translator/issues/3).
 
 ## Na co dzień
 
@@ -119,15 +131,15 @@ Wszystko, co daje dostęp do Twojego konta, ląduje w jednym folderze: **`data`*
 |---|---|---|
 | `data\client_secret.json` | identyfikuje Twoją aplikację Google | usuń klienta w Google Cloud → Klienci i uruchom ponownie `1 - Setup.bat` |
 | `data\token.json` | **zarządzanie Twoim kanałem** | od razu: https://myaccount.google.com/permissions → usuń dostęp aplikacji, potem usuń plik |
-| klucz Gemini (zmienna `GEMINI_API_KEY` w Windows) | korzystanie z Twojego limitu Gemini | usuń klucz w https://aistudio.google.com/apikey i uruchom ponownie `1 - Setup.bat` |
+| klucz Gemini (zmienna `GEMINI_API_KEY` w Windows; macOS i Linux: `data/config.toml`) | korzystanie z Twojego limitu Gemini | usuń klucz w https://aistudio.google.com/apikey i uruchom ponownie `1 - Setup.bat` |
 | klucz OpenAI / Claude / DeepL (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPL_API_KEY`) | **wydawanie Twoich płatnych środków** | usuń klucz w panelu tej usługi i uruchom ponownie `1 - Setup.bat` |
 
 ## Wymagania
 
-- Windows 10 lub 11.
+- Windows 10 lub 11 albo macOS / Linux (beta, [zobacz wyżej](#macos-i-linux)).
 - Konto Google z kanałem YouTube.
-- Python 3.11+ (kreator zainstaluje go sam, jeśli go brak).
-- Do dubbingu: karta NVIDIA z CUDA (sprawdzone na RTX 3060 12 GB; na mniejszej pamięci nie testowano).
+- Python 3.11+ (na Windows kreator zainstaluje go sam, jeśli go brak).
+- Do dubbingu: Windows i karta NVIDIA z CUDA (sprawdzone na RTX 3060 12 GB; na mniejszej pamięci nie testowano).
 
 ## Pomoc asystenta AI
 
@@ -234,7 +246,8 @@ Komendy dla zaawansowanych (w folderze projektu):
 | `1 - Setup.bat` | kreator konfiguracji |
 | `2 - Translate.bat` | codzienne tłumaczenie |
 | `3 - Report.bat` | raport tłumaczeń kanału (`data\report.html`) |
-| `advanced\` | dubbing i automat |
+| `advanced\` | podpowiedź języków, dubbing i automat |
+| `mac-linux\` | te same pliki startowe dla macOS i Linuksa |
 | `app\` | kod programu (Python) |
 | `data\` | **Twoje** ustawienia, klucze, napisy, dubbing; tworzony przy konfiguracji, nigdy nie trafia do gita |
 | `examples\` | przykładowe formaty plików |
