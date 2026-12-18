@@ -262,7 +262,7 @@ Aktualizacja: pobierz nowy ZIP i rozpakuj w to samo miejsce, nadpisując pliki. 
 
 ## Współpraca
 
-Zgłoszenia błędów, pomysły i pull requesty są mile widziane: zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Małe zadania na pierwszy wkład mają etykietę [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue). Testy działają bez kluczy Google: `python -m pytest tests`.
+Zgłoszenia błędów, pomysły i pull requesty są mile widziane: zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Małe zadania na pierwszy wkład mają etykietę [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue). Testy działają bez kluczy Google: `pip install -r tests/requirements.txt`, potem `python -m pytest tests`.
 
 ## Licencja
 

@@ -262,7 +262,7 @@ Updating: download the new ZIP and unzip it into the same place, overwriting fil
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Small tasks for a first contribution are labelled [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue). The tests run without any Google keys: `python -m pytest tests`.
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Small tasks for a first contribution are labelled [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue). The tests run without any Google keys: `pip install -r tests/requirements.txt`, then `python -m pytest tests`.
 
 ## License
 

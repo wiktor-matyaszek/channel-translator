@@ -18,7 +18,7 @@ You need Python 3.11+ and git. No Google keys are needed for the tests.
 git clone https://github.com/wiktor-matyaszek/channel-translator.git
 cd channel-translator
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r app\requirements.txt pytest
+.venv\Scripts\python.exe -m pip install -r tests\requirements.txt
 .venv\Scripts\python.exe -m pytest tests
 ```
 

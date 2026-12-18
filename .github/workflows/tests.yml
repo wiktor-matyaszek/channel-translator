@@ -23,9 +23,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: app/requirements.txt
+          cache-dependency-path: |
+            app/requirements.txt
+            tests/requirements.txt
       - name: Install
-        run: python -m pip install -r app/requirements.txt pytest num2words==0.5.14
+        run: python -m pip install -r tests/requirements.txt
       - name: Tests (fake YouTube and Gemini, no keys, no network)
         run: python -m pytest -q tests
       - name: Every script compiles

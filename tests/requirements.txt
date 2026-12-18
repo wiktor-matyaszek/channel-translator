@@ -1,0 +1,4 @@
+# Everything the tests need: pip install -r tests/requirements.txt
+-r ../app/requirements.txt
+pytest
+num2words==0.5.14   # same version as in app/requirements-dub.txt
