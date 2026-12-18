@@ -45,13 +45,27 @@ COUNTRY_LANGS = {
     "PS": {"ar": 1}, "QA": {"ar": 1}, "SA": {"ar": 1}, "SN": {"fr": 1}, "SY": {"ar": 1}, "TN": {"ar": .8, "fr": .2},
     "TR": {"tr": 1}, "TZ": {"sw": 1}, "UG": {"en": 1}, "YE": {"ar": 1}, "ZA": {"en": 1},
 }
-# The same language under the codes YouTube may list it as
-ALIASES = {"iw": ("iw", "he"), "zh-TW": ("zh-TW", "zh-Hant"), "zh-HK": ("zh-HK", "zh-Hant"), "no": ("no", "nb"),
-           "sr": ("sr", "sr-Latn")}
+# Different codes for the same language: people type one, YouTube may list the other
+SAME = (("iw", "he"), ("zh-CN", "zh-Hans"), ("zh-TW", "zh-Hant"), ("no", "nb"), ("fil", "tl"), ("id", "in"))
+# If YouTube has no code for a country's variant, the closest one
+CLOSEST = {"zh-HK": "zh-TW", "sr": "sr-Latn"}
 
 
 class AnalyticsDisabled(Exception):
     """The YouTube Analytics API is not enabled in the user's Google Cloud project."""
+
+
+def youtube_code(lang: str, known) -> str | None:
+    """The code from `known` that means the same language: exact, other letter case, or the other name (he = iw)."""
+    by_lower = {c.lower(): c for c in known}
+    names = next((pair for pair in SAME if lang.lower() in (x.lower() for x in pair)), (lang,))
+    return next((by_lower[x.lower()] for x in (lang, *names) if x.lower() in by_lower), None)
+
+
+def resolve(langs: list[str], known) -> tuple[list[str], list[str]]:
+    """(codes as YouTube writes them, without repeats; codes it does not know)"""
+    found = [(l, youtube_code(l, known)) for l in langs]
+    return list(dict.fromkeys(c for _, c in found if c)), [l for l, c in found if not c]
 
 
 def base(lang: str) -> str:
@@ -74,7 +88,7 @@ def suggest(countries: list[tuple[str, int]], source: str, targets: list[str], s
     have = {base(x) for x in targets}
     out = []
     for lang, n in sorted(views.items(), key=lambda x: (-x[1], x[0])):
-        code = next((c for c in ALIASES.get(lang, (lang,)) if c in supported), None)
+        code = youtube_code(lang, supported) or youtube_code(CLOSEST.get(lang, lang), supported)
         if code and n / total >= MIN_SHARE:
             out.append({"lang": code, "share": n / total, "have": base(lang) in have})
     return {"languages": out, "views": round(total), "source_views": round(source_views)}
@@ -87,14 +101,7 @@ def parse_choice(answer: str, new: list[str], supported: set[str]) -> tuple[list
         return list(new), []
     if answer.lower() in ("n", "nie", "no"):
         return [], []
-    by_lower = {c.lower(): c for c in supported}
-    add, unknown = [], []
-    for code in answer.replace(";", ",").replace(" ", ",").split(","):
-        if not code:
-            continue
-        known = by_lower.get(code.lower())
-        (add if known else unknown).append(known or code)
-    return list(dict.fromkeys(add)), unknown
+    return resolve([x for x in answer.replace(";", ",").replace(" ", ",").split(",") if x], supported)
 
 
 # ---------------------------------------------------------------- Google (read-only)

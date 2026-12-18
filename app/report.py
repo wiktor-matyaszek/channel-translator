@@ -15,6 +15,7 @@ import sys
 import webbrowser
 
 import banner
+import languages
 import translate as tr
 from common import CAPTIONS_DIR, DATA, load_config, load_state, log, log_ok, save_state, setup_console, setup_logging, t
 
@@ -31,7 +32,9 @@ def title_status(item: dict, lang: str, src: str, istate: dict) -> str:
     default = sn.get("defaultLanguage")
     if default and not tr.same_lang(default, src):
         return OTHER
-    loc = (item.get("localizations") or {}).get(lang)
+    locs = item.get("localizations") or {}
+    lang = languages.youtube_code(lang, locs) or lang   # YouTube may keep zh-Hans as zh-CN
+    loc = locs.get(lang)
     if not loc:
         return MISSING
     if istate.get("auto", {}).get(lang) != tr.text_hash(loc.get("title", ""), loc.get("description", "")):

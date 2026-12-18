@@ -222,7 +222,7 @@ The YouTube limit resets at midnight Pacific Time. A large channel needs a few d
 
 The wizard saves settings in `data\config.toml`. Edit it in Notepad or run `1 - Setup.bat` again (step 3 asks whether to change them). Template with a note on every field: [app/config.example.toml](app/config.example.toml).
 
-Language codes are YouTube codes, e.g. `en`, `de`, `es`, `fr`, `it`, `pt`, `pt-PT`, `uk`, `cs`, `sk`, `lt`, `ru`, `id`, `nl`, `sv`, `ja`, `ko`, `zh-Hans`, `ar`, `hi`, `tr`, `ro`, `hu`.
+Language codes are YouTube codes, e.g. `en`, `de`, `es`, `fr`, `it`, `pt`, `pt-PT`, `uk`, `cs`, `sk`, `lt`, `ru`, `id`, `nl`, `sv`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `tr`, `ro`, `hu`.
 
 Commands for advanced users (in the project folder):
 

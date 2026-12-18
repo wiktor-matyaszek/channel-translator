@@ -222,7 +222,7 @@ Limit YouTube resetuje się o 9:00 czasu polskiego. Duży kanał przy pierwszym 
 
 Kreator zapisuje ustawienia w `data\config.toml`. Możesz je edytować w Notatniku albo uruchomić `1 - Setup.bat` ponownie (krok 3 zapyta, czy zmienić). Wzór z opisem każdego pola: [app/config.example.toml](app/config.example.toml).
 
-Kody języków to kody YouTube, np. `en`, `de`, `es`, `fr`, `it`, `pt`, `pt-PT`, `uk`, `cs`, `sk`, `lt`, `ru`, `id`, `nl`, `sv`, `ja`, `ko`, `zh-Hans`, `ar`, `hi`, `tr`, `ro`, `hu`.
+Kody języków to kody YouTube, np. `en`, `de`, `es`, `fr`, `it`, `pt`, `pt-PT`, `uk`, `cs`, `sk`, `lt`, `ru`, `id`, `nl`, `sv`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `tr`, `ro`, `hu`.
 
 Komendy dla zaawansowanych (w folderze projektu):
 

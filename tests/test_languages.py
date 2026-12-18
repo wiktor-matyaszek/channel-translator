@@ -74,6 +74,31 @@ def test_parse_choice():
     assert lg.parse_choice("no, es", new, SUPPORTED) == (["no", "es"], [])
 
 
+def test_codes_with_two_names():
+    known = {"iw", "zh-CN", "zh-TW", "pt-PT", "en", "no", "fil"}
+    assert lg.resolve(["he", "zh-Hans", "zh-hant", "PT-pt", "en", "nb", "tl", "xx"], known) == (
+        ["iw", "zh-CN", "zh-TW", "pt-PT", "en", "no", "fil"], ["xx"])
+    assert lg.resolve(["iw", "zh-CN"], {"he", "zh-Hans"}) == (["he", "zh-Hans"], [])     # works the other way round too
+    assert lg.resolve(["zh-Hans", "zh-CN"], {"zh-CN"}) == (["zh-CN"], [])                # never twice
+
+
+def test_translation_uses_the_code_youtube_knows(env, monkeypatch):
+    from test_translate import run
+    from conftest import video
+    import report
+    tr, cfg = env
+    cfg["target_languages"] = ["en", "zh-Hans"]
+    monkeypatch.setattr(tr, "supported_languages", lambda yt, quota: {"pl", "en", "zh-CN"})
+    yt = FakeYouTube(videos=[video("v1")], channel=channel(default=None))
+    run(tr, monkeypatch, yt)
+    assert set(yt.video_items["v1"]["localizations"]) == {"en", "zh-CN"}
+    yt.updates.clear()
+    run(tr, monkeypatch, yt)
+    assert yt.updates == []                                            # nothing is translated twice
+    cells = report.collect(yt, cfg, tr.load_state(), tr.Quota(tr.load_state(), 10000))["videos"][0]["cells"]
+    assert cells["zh-Hans"]["title"] == report.AUTO
+
+
 # ---------------------------------------------------------------- the Analytics request
 
 def test_fetch_countries():

@@ -22,6 +22,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import banner
+import languages
 import providers
 from providers import ModelUnavailable, parse_json_reply
 from common import (CLIENT_SECRET, PREVIEW_DIR, TOKEN_FILE, QuotaExhausted, gemini_key, load_config,
@@ -492,8 +493,8 @@ def run(args) -> int:
 
     try:
         supported = supported_languages(yt, quota)
-        targets = [l for l in cfg["target_languages"] if l in supported]
-        for bad in set(cfg["target_languages"]) - set(targets):
+        targets, unknown = languages.resolve(cfg["target_languages"], supported)
+        for bad in unknown:
             log.warning(t("YouTube nie obsługuje kodu języka '%s', pomijam", "YouTube does not support language code '%s', skipping"), bad)
         ids = args.video or list_upload_ids(yt, quota)
         videos = fetch_videos(yt, ids, quota)
@@ -525,6 +526,7 @@ def run(args) -> int:
                        "the same command again. Nothing was sent to YouTube."), path, ", ".join(todo) or "-")
             return 0
         file_locs = read_translation_file(path, v0)
+        file_locs = {languages.youtube_code(l, supported) or l: loc for l, loc in file_locs.items()}
         for bad in [l for l in file_locs if l not in supported]:
             log.warning(t("YouTube nie obsługuje kodu języka '%s', pomijam", "YouTube does not support language code '%s', skipping"), bad)
             del file_locs[bad]
