@@ -107,7 +107,7 @@ h1{font-size:30px;letter-spacing:-.02em;margin:6px 0 0}h2{font-size:18px;margin:
 .tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:28px 0 0}
 .tools input[type=search]{flex:1;min-width:220px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit}
 .tools label{color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
-.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12.5px;margin:12px 0 0}.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12.5px;margin:12px 0 0}.legend>span{display:inline-flex;gap:6px;align-items:center}
 .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 th{position:sticky;top:0;background:var(--surface);font:600 12px ui-monospace,Consolas,monospace;color:var(--muted);text-transform:uppercase}
