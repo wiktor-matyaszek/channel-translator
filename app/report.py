@@ -216,10 +216,9 @@ def render(d: dict) -> str:
     legend = "".join(f'<span><span class="st {k}">{sym[k]}</span>{esc(tip[k])}</span>' for k in (AUTO, MANUAL, STALE, MISSING, OTHER))
     legend += (f'<span><span class="ex"><i class="cc">CC</i></span>{esc(t("napisy", "captions"))}</span>'
                f'<span><span class="ex"><i class="dub">DUB</i></span>{esc(t("dubbing", "dubbing"))}</span>')
-    stale_note = (f'<p class="note">{esc(t("{0} tłumaczeń do odświeżenia: uruchom „2 - Translate.bat”.",
-                                           "{0} translations to refresh: run 2 - Translate.bat.",
-                                           stale))}</p>'
-                  if stale else "")
+    stale_text = t("{0} tłumaczeń do odświeżenia: uruchom „2 - Translate.bat”.",
+                   "{0} translations to refresh: run 2 - Translate.bat.", stale)
+    stale_note = f'<p class="note">{esc(stale_text)}</p>' if stale else ""
     ch_note = "" if d["channel_has_lang"] or not d["channel_rows"] else (
         f'<p class="note">{esc(t("Kanał nie ma ustawionego języka oryginału, więc jego nazwa i opis nie są tłumaczone (YouTube Studio → Dostosowywanie → Informacje podstawowe).", "The channel has no original language set, so its name and description are not translated (YouTube Studio → Customization → Basic info)."))}</p>')
     lang = ui_lang()
