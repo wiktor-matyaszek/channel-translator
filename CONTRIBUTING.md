@@ -51,7 +51,7 @@ A new language, e.g. French:
 
 - One topic per pull request, as small as possible.
 - Describe what changes for the user and how you tested it (the template asks).
-- CI runs the tests on Windows and Ubuntu (Python 3.11 and 3.13) and macOS (3.13), checks the launchers on all three and scans for secrets. All checks must be green.
+- CI runs the tests on Windows and Ubuntu (Python 3.11 and 3.13) and macOS (3.13), checks the launchers on all three and scans for secrets. All checks must be green; the separate macOS run sometimes waits long for a machine, so it may finish later.
 - Using an AI assistant is fine: [AGENTS.md](AGENTS.md) tells it the project's rules.
 
 ## Security
