@@ -692,6 +692,87 @@ def step_sign_in() -> object:
         c.TOKEN_FILE.unlink(missing_ok=True)
 
 
+# ---------------------------------------------------------------- optional: languages from viewer countries
+
+def suggest_languages() -> bool:
+    """Shows which languages the viewers' countries point to and adds the ones the user accepts."""
+    import languages as lg
+    import translate as tr
+    print(t("Sprawdzę w YouTube Analytics, z jakich krajów oglądają Cię widzowie, i podpowiem języki.\n"
+            "To osobne logowanie tylko do odczytu: nic nie zmienia na kanale i nie zapisuje się na dysku.",
+            "I will check in YouTube Analytics which countries your viewers watch from and suggest languages.\n"
+            "This is a separate read-only sign-in: it changes nothing on the channel and is not saved to disk."))
+    if not c.CLIENT_SECRET.exists():
+        warn(t("Najpierw przejdź konfigurację: „1 - Setup.bat”.", "Run the setup first: '1 - Setup.bat'."))
+        return False
+    ask(t("Enter = otwórz przeglądarkę (wybierz to samo konto i kanał)",
+          "Enter = open the browser (pick the same account and channel)"))
+    try:
+        yt, analytics = lg.services(lg.sign_in())
+        channel = tr.channel_info(yt)
+        if not channel or not yes(t(f"Kanał „{channel['snippet']['title']}”. To właściwy kanał?",
+                                    f"Channel '{channel['snippet']['title']}'. Is this the right one?")):
+            warn(t("Pomijam podpowiedź: to nie ten kanał.", "Skipping the suggestion: not the right channel."))
+            return False
+        while True:
+            try:
+                countries = lg.fetch_countries(analytics)
+                break
+            except lg.AnalyticsDisabled:
+                warn(t("Trzeba raz włączyć YouTube Analytics API w Twoim projekcie Google Cloud.",
+                       "The YouTube Analytics API has to be enabled once in your Google Cloud project."))
+                open_page(lg.ENABLE_URL)
+                bullet(t(["Sprawdź na górnym pasku, że wybrany jest projekt Channel Translator.", "Kliknij Włącz (Enable) i odczekaj minutę."],
+                         ["Check that the top bar shows the Channel Translator project.", "Click Enable and wait a minute."]))
+                if ask(t("Enter = spróbuj ponownie, s = pomiń", "Enter = try again, s = skip")).lower().startswith("s"):
+                    return False
+        supported = {i["snippet"]["hl"] for i in yt.i18nLanguages().list(part="snippet").execute().get("items", [])}
+    except Abort:
+        raise
+    except Exception as e:   # optional step: a failure here never blocks the setup
+        warn(t(f"Nie udało się pobrać statystyk: {e}. Języki możesz dalej wpisać ręcznie.",
+               f"Could not read the statistics: {e}. You can still type the languages by hand."))
+        return False
+
+    v = current_values()
+    r = lg.suggest(countries, v["source_language"], v["target_languages"], supported)
+    if r["views"] < lg.MIN_VIEWS or not r["languages"]:
+        print(t(f"Za mało wyświetleń z innych języków w ostatnim roku (ok. {r['views']}), żeby coś podpowiedzieć. Języki bez zmian.",
+                f"Too few views from other languages in the last year (about {r['views']}) to suggest anything. Languages unchanged."))
+        return False
+    print(t("\nWidzowie z ostatniego roku według języka kraju (szacunek, bez Twojego języka):",
+            "\nLast year's viewers by the language of their country (estimate, without your own language):"))
+    for x in r["languages"][:15]:
+        mark = t("już tłumaczysz", "already translated") if x["have"] else f"{G}{t('nowy', 'new')}{X}"
+        print(f"   {x['lang']:<6} {x['share'] * 100:>4.0f}%   {mark}")
+    print(f"{D}" + t("YouTube podaje kraj, a nie język: część widzów za granicą może mówić w Twoim języku.",
+                     "YouTube reports the country, not the language: some viewers abroad may speak your language.") + X)
+    new = [x["lang"] for x in r["languages"][:15] if not x["have"]]
+    if not new:
+        ok(t("Masz już wszystkie języki, na które wskazują kraje widzów.", "You already have every language your viewers' countries point to."))
+        return False
+    answer = ask(t(f"Dodać? Enter = wszystkie nowe ({', '.join(new)}), albo wpisz kody po przecinku, n = nic",
+                   f"Add them? Enter = all new ones ({', '.join(new)}), or type codes separated by commas, n = none"))
+    add, unknown = lg.parse_choice(answer, new, supported)
+    if unknown:
+        warn(t(f"YouTube nie zna kodów: {', '.join(unknown)} (pomijam).", f"YouTube does not know these codes: {', '.join(unknown)} (skipped)."))
+    add = [l for l in add if l not in v["target_languages"] and l != v["source_language"]]
+    if not add:
+        ok(t("Języki bez zmian.", "Languages unchanged."))
+        return False
+    v["target_languages"] = v["target_languages"] + add
+    save_config(v)
+    ok(t(f"Dodano: {', '.join(add)}. Następne uruchomienie „2 - Translate.bat” dopisze je w całym kanale.",
+         f"Added: {', '.join(add)}. The next run of '2 - Translate.bat' adds them across the channel."))
+    return True
+
+
+def offer_language_suggestions() -> None:
+    if yes(t("\nPodpowiedzieć języki na podstawie krajów widzów? (opcjonalne, ok. 2 min)",
+             "\nSuggest languages based on your viewers' countries? (optional, about 2 min)"), default=False):
+        suggest_languages()
+
+
 # ---------------------------------------------------------------- step 5: preview and first run
 
 def show_preview() -> bool:
@@ -751,11 +832,17 @@ def step_preview() -> None:
 def main() -> int:
     c.setup_console()
     try:
+        if "--suggest-languages" in sys.argv[1:]:   # advanced/Suggest languages.bat
+            banner.logo()
+            print()
+            suggest_languages()
+            return 0
         choose_language()
         step_google_cloud()
         step_gemini()
         step_channel()
         step_sign_in()
+        offer_language_suggestions()
         step_preview()
     except (KeyboardInterrupt, Abort):
         print(t("\n\nKonfiguracja przerwana. Uruchom „1 - Setup.bat” ponownie, aby kontynuować od miejsca, w którym skończyłeś.",

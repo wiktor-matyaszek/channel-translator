@@ -20,7 +20,7 @@ Reply in the language the user writes in. Many users write Polish. Most users ar
 
 ## 2. Guided setup
 
-The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → AI service and key (Gemini by default; OpenAI, Claude, DeepL or a local model; `b` skips it, see section 4) → channel settings → sign-in → preview. It skips finished steps when run again.
+The normal path is the wizard: ask the user to **double-click `1 - Setup.bat`** and tell you where they are. It is interactive (it reads from the console), so do not try to run it yourself in a non-interactive shell. It installs Python if needed, then: language → Google Cloud → AI service and key (Gemini by default; OpenAI, Claude, DeepL or a local model; `b` skips it, see section 4) → channel settings → sign-in → optional language suggestions from viewer countries (default: no) → preview. It skips finished steps when run again.
 
 Checks you can run yourself at any time (none of them prints a secret):
 
@@ -99,7 +99,7 @@ After a send, the translations count as the tool's own: when the user changes th
 ```
 1 - Setup.bat, 2 - Translate.bat,
 3 - Report.bat                     → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
-advanced/*.bat                     → app/run.ps1 <task>  (dubbing, schedule)
+advanced/*.bat                     → app/run.ps1 <task>  (language suggestions, dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
 app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
@@ -107,6 +107,8 @@ app/translate.py     titles + descriptions of videos, then playlists and the cha
                      Gemini (1 request/item) or --translations file (videos) → localize() → videos/playlists/channels.update
 app/providers.py     AI services besides Gemini: openai / local (OpenAI-compatible, urllib), claude (official
                      anthropic SDK, JSON schema), deepl (protects links, @, #, timestamps, names)
+app/languages.py     target languages suggested from viewer countries (YouTube Analytics API); the dialog is
+                     suggest_languages() in setup_wizard.py
 app/report.py        read-only HTML report data/report.html: per item and language auto/manual/stale/missing,
                      captions and dubbing from state.json (never captions.list: 50 units per video)
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
@@ -125,6 +127,7 @@ Invariants when changing code:
 - `build_playlist_update` sends the whole editable playlist snippet; `build_channel_update` sends only `part=localizations` (never brandingSettings), and the channel is skipped while it has no default language.
 - Quota costs: `videos.update`, `playlists.update`, `channels.update` 50, `captions.insert` 400, `captions.list`/`captions.delete` 50, list calls 1.
 - An AI service returns `{lang: {title, description}}` and raises `QuotaExhausted` (stop the run), `ModelUnavailable` (skip this item) or `SystemExit(text)` (the user must fix something). Never hard-code an OpenAI model name: the wizard lists the models the key can use.
+- `languages.py` signs in separately, with a read-only scope, and never saves or revokes that sign-in (revoking would also kill `data/token.json`). Do not add its scope to `translate.SCOPES`: every user would have to sign in again and enable the Analytics API.
 - Tests: `python -m pytest tests` (fake YouTube and Gemini, temporary data folder, no network). Add a test for every behaviour change.
 - Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
 - Console colours: success lines use `log_ok` (green), problems `log.warning` (yellow) / `log.error` (red); a `SystemExit("message")` from `run()` is shown in red. Colours appear only in an interactive console without `NO_COLOR`; the log file stays plain.

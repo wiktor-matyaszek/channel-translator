@@ -74,6 +74,14 @@ Domyślnie tłumaczy Gemini, za darmo. Inną usługę wybierzesz w kreatorze (`1
 
 Płatne usługi rozliczają Twoje własne konto: sprawdź aktualne ceny, zanim przetłumaczysz duży kanał.
 
+## Jakie języki wybrać
+
+Nie wiesz? Po zalogowaniu kreator może podpowiedzieć języki na podstawie krajów, z których oglądają Cię widzowie (opcjonalne, ok. 2 minut). Później uruchomisz to w każdej chwili plikiem **`advanced\Suggest languages.bat`**.
+
+- Narzędzie poprosi o włączenie jeszcze jednego darmowego API Google (YouTube Analytics) i o jedno dodatkowe logowanie **tylko do odczytu**. To logowanie nie zapisuje się na dysku.
+- Zobaczysz listę z szacowanym udziałem i sam zdecydujesz, co dodać. Bez Twojej zgody nic się nie doda.
+- YouTube podaje kraj, a nie język, więc traktuj to jako wskazówkę: część widzów za granicą może już mówić w Twoim języku.
+
 ## Raport
 
 Kliknij dwa razy **`3 - Report.bat`**, żeby zobaczyć cały kanał w jednym miejscu: każdy film, playlistę i sam kanał, język po języku. Raport pokazuje, które tłumaczenia napisało narzędzie, które wpisałeś ręcznie, które się odświeżą, bo zmienił się oryginał, oraz gdzie są wgrane napisy i dubbing. Otwiera się w przeglądarce, niczego nie zmienia na YouTube i zużywa kilka jednostek limitu. Plik to `data\report.html` (są w nim Twoje tytuły, więc zatrzymaj go dla siebie).

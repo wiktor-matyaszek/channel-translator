@@ -74,6 +74,14 @@ Gemini translates by default, for free. You can pick another service in the wiza
 
 Paid services bill your own account; check their current prices before translating a large channel.
 
+## Which languages to pick
+
+Not sure? After sign-in the wizard can suggest languages based on the countries your viewers watch from (optional, about 2 minutes). Later, run it any time with **`advanced\Suggest languages.bat`**.
+
+- It asks you to enable one more free Google API (YouTube Analytics) and to sign in once more, **read-only**. That sign-in is not saved to disk.
+- You see a list with estimated shares and decide what to add. Nothing is added without your OK.
+- YouTube reports countries, not languages, so treat it as a hint: some viewers abroad may speak your language already.
+
 ## Report
 
 Double-click **`3 - Report.bat`** to see your whole channel at a glance: every video, playlist and the channel itself, language by language. It shows which translations the tool wrote, which you typed by hand, which will be refreshed because the original changed, and where captions and dubbing are uploaded. It opens in your browser, changes nothing on YouTube and uses a few quota units. The file is `data\report.html` (it holds your titles, so keep it to yourself).
