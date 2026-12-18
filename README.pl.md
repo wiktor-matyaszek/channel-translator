@@ -117,6 +117,7 @@ Zasady bezpieczeństwa wbudowane w skrypt:
 - Własne tłumaczenie odświeża tylko wtedy, gdy zmienił się oryginał i nikt nie poprawiał wersji obcej w Studio.
 - Tagi, kategoria i reszta metadanych zostają nietknięte.
 - Po wyczerpaniu darmowego limitu kończy pracę i dokańcza przy kolejnym uruchomieniu.
+- Możesz to cofnąć: **`advanced\Undo translations.bat`** usuwa to, co dodało narzędzie, w wybranych językach. Tłumaczenia wpisane albo poprawione przez Ciebie zostają. Kosztuje 50 jednostek na film, tak jak zapis.
 
 ## Twoje klucze zostają u Ciebie
 
@@ -246,7 +247,7 @@ Komendy dla zaawansowanych (w folderze projektu):
 | `1 - Setup.bat` | kreator konfiguracji |
 | `2 - Translate.bat` | codzienne tłumaczenie |
 | `3 - Report.bat` | raport tłumaczeń kanału (`data\report.html`) |
-| `advanced\` | podpowiedź języków, dubbing i automat |
+| `advanced\` | podpowiedź języków, cofanie, dubbing i automat |
 | `mac-linux\` | te same pliki startowe dla macOS i Linuksa |
 | `app\` | kod programu (Python) |
 | `data\` | **Twoje** ustawienia, klucze, napisy, dubbing; tworzony przy konfiguracji, nigdy nie trafia do gita |

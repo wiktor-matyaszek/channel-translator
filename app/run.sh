@@ -1,6 +1,6 @@
 #!/bin/bash
 # Channel Translator launcher for macOS and Linux (Windows: run.ps1). Prepares the environment and starts a task.
-# Called by the files in mac-linux/:  run.sh <setup|translate|report|suggest-languages|video-list> [args]
+# Called by the files in mac-linux/:  run.sh <setup|translate|report|suggest-languages|undo|video-list> [args]
 # Works with bash 3.2, the version macOS ships.
 TASK="$1"
 [ $# -gt 0 ] && shift
@@ -112,6 +112,11 @@ case "$TASK" in
         need_setup
         prepare_venv
         "$PY" "$APP/setup_wizard.py" --suggest-languages
+        ;;
+    undo)
+        need_setup
+        prepare_venv
+        "$PY" "$APP/undo.py" "$@"
         ;;
     video-list)
         need_setup

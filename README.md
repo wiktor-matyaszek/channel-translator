@@ -117,6 +117,7 @@ Built-in safety rules:
 - The script refreshes its own translation only when the original changed and nobody edited the translation in Studio.
 - Tags, category and all other metadata stay untouched.
 - When the free limit runs out, it stops and continues on the next run.
+- You can take it back: **`advanced\Undo translations.bat`** removes what the tool added, for the languages you pick. Translations you typed or edited yourself stay. It costs 50 units per video, like saving.
 
 ## Your keys stay with you
 
@@ -246,7 +247,7 @@ Commands for advanced users (in the project folder):
 | `1 - Setup.bat` | setup wizard |
 | `2 - Translate.bat` | everyday translation |
 | `3 - Report.bat` | report of your channel's translations (`data\report.html`) |
-| `advanced\` | language suggestions, dubbing and scheduled runs |
+| `advanced\` | language suggestions, undo, dubbing and scheduled runs |
 | `mac-linux\` | the same launchers for macOS and Linux |
 | `app\` | program code (Python) |
 | `data\` | **your** settings, keys, captions, dubbing; created by the setup, never goes to git |

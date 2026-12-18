@@ -13,7 +13,7 @@ Reply in the language the user writes in. Many users write Polish. Most users ar
    ```
 2. **Never ask the user to paste a key into the chat.** The wizard (`1 - Setup.bat`, step 2) asks for it in its own hidden prompt. If the user pastes a key anyway, tell them to delete it at https://aistudio.google.com/apikey and create a new one.
 3. **You do not sign in for the user** and do not click through Google Cloud Console, the consent screen or YouTube Studio for them. The user clicks; you explain and verify afterwards.
-4. **Preview first.** Use `--dry-run` before any real run you start. Never use `--force` without `--video ID`. Never delete or hand-edit `data/state.json`: it is how the script tells its own translations from manual ones. To send translations you wrote, use `--translations` (section 4), never the YouTube API directly.
+4. **Preview first.** Use `--dry-run` before any real run you start. Never use `--force` without `--video ID`. Run `Undo translations` only when the user asks for it, with `--dry-run` first; it asks the user to confirm, do not answer for them. Never delete or hand-edit `data/state.json`: it is how the script tells its own translations from manual ones. To send translations you wrote, use `--translations` (section 4), never the YouTube API directly.
 5. **Never `git add -f`** anything ignored. Before a commit, run `git status` and make sure nothing from `data/`, no `*.wav`/`*.mp3` and no `client_secret*.json`/`token.json` is staged.
 6. **Do not publish the OAuth app** or move it out of Testing mode, and do not suggest a shared OAuth client: each user needs their own Google project (own quota, nobody else gets channel access).
 7. Dubbing clones a voice: only the user's own voice or one whose owner agreed. Do not automate clicks in YouTube Studio.
@@ -100,7 +100,7 @@ After a send, the translations count as the tool's own: when the user changes th
 1 - Setup.bat, 2 - Translate.bat,
 3 - Report.bat                     → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
 mac-linux/*.command                → app/run.sh <task>   (macOS / Linux: the same tasks without dubbing and schedule)
-advanced/*.bat                     → app/run.ps1 <task>  (language suggestions, dubbing, schedule)
+advanced/*.bat                     → app/run.ps1 <task>  (language suggestions, undo, dubbing, schedule)
 app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
 app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
@@ -110,6 +110,8 @@ app/providers.py     AI services besides Gemini: openai / local (OpenAI-compatib
                      anthropic SDK, JSON schema), deepl (protects links, @, #, timestamps, names)
 app/languages.py     target languages suggested from viewer countries (YouTube Analytics API); the dialog is
                      suggest_languages() in setup_wizard.py
+app/undo.py          removes only the tool's own translations (hash check), languages also leave target_languages;
+                     removed texts stay in state.json as pending
 app/report.py        read-only HTML report data/report.html: per item and language auto/manual/stale/missing,
                      captions and dubbing from state.json (never captions.list: 50 units per video)
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)

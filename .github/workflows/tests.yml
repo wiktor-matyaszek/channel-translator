@@ -84,7 +84,7 @@ jobs:
           grep -q 'ui_language = "en"' data/config.toml
       - name: After the setup the tools start and ask for the sign-in
         run: |
-          for f in "2 - Translate" "3 - Report" "Suggest languages"; do
+          for f in "2 - Translate" "3 - Report" "Suggest languages" "Undo translations"; do
             out=$("./mac-linux/$f.command" </dev/null 2>&1) || true; echo "== $f"; echo "$out"
             echo "$out" | grep -q "1 - Setup.command" || exit 1
             if echo "$out" | grep -q "Installing"; then echo "installed twice"; exit 1; fi
