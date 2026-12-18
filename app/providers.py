@@ -41,8 +41,9 @@ class ModelUnavailable(Exception):
 def provider(cfg: dict) -> str:
     name = (cfg.get("ai", {}).get("provider") or "gemini").strip().lower()
     if name not in PROVIDERS:
-        raise SystemExit(t(f"Nieznana usługa AI „{name}” w data/config.toml ([ai] provider). Dozwolone: {', '.join(PROVIDERS)}.",
-                           f"Unknown AI service '{name}' in data/config.toml ([ai] provider). Allowed: {', '.join(PROVIDERS)}."))
+        raise SystemExit(t("Nieznana usługa AI „{0}” w data/config.toml ([ai] provider). Dozwolone: {1}.",
+                           "Unknown AI service '{0}' in data/config.toml ([ai] provider). Allowed: {1}.",
+                           name, ', '.join(PROVIDERS)))
     return name
 
 
@@ -61,8 +62,11 @@ def parse_json_reply(text: str) -> dict:
 def need_key(cfg: dict, name: str) -> str:
     key = api_key(cfg, name)
     if not key:
-        raise SystemExit(t(f"Brak klucza {label(name)}. Dodaj go w „1 - Setup.bat” (krok 2) albo zmień usługę w data/config.toml ([ai] provider).",
-                           f"No {label(name)} key. Add it in '1 - Setup.bat' (step 2) or change the service in data/config.toml ([ai] provider)."))
+        raise SystemExit(t("Brak klucza {0}. Dodaj go w „1 - Setup.bat” (krok 2) albo zmień usługę w data/config.toml ([ai]"
+                           " provider).",
+                           "No {0} key. Add it in '1 - Setup.bat' (step 2) or change the service in data/config.toml ([ai]"
+                           " provider).",
+                           label(name)))
     return key
 
 
@@ -86,8 +90,11 @@ def openai_json(cfg: dict, name: str, prompt: str) -> dict:
     key = need_key(cfg, name) if name == "openai" else api_key(cfg, name)
     model = (sec.get("model") or "").strip()
     if not model:
-        raise SystemExit(t(f"Brak nazwy modelu dla {label(name)}. Uruchom „1 - Setup.bat” (krok 2) albo wpisz model w data/config.toml ([{name}] model).",
-                           f"No model name for {label(name)}. Run '1 - Setup.bat' (step 2) or set it in data/config.toml ([{name}] model)."))
+        raise SystemExit(t("Brak nazwy modelu dla {0}. Uruchom „1 - Setup.bat” (krok 2) albo wpisz model w data/config.toml"
+                           " ([{1}] model).",
+                           "No model name for {0}. Run '1 - Setup.bat' (step 2) or set it in data/config.toml ([{1}]"
+                           " model).",
+                           label(name), name))
     url = base_url(cfg, name) + "/chat/completions"
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     body = {"model": model, "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"}}
@@ -98,11 +105,14 @@ def openai_json(cfg: dict, name: str, prompt: str) -> dict:
         except urllib.error.HTTPError as e:
             msg = e.read().decode("utf-8", errors="replace")
             if e.code in (401, 403):
-                raise SystemExit(t(f"{label(name)} odrzucił klucz. Uruchom ponownie „1 - Setup.bat” (krok 2).",
-                                   f"{label(name)} rejected the key. Run '1 - Setup.bat' again (step 2).")) from None
+                raise SystemExit(t("{0} odrzucił klucz. Uruchom ponownie „1 - Setup.bat” (krok 2).",
+                                   "{0} rejected the key. Run '1 - Setup.bat' again (step 2).",
+                                   label(name))) from None
             if e.code == 404 or "model_not_found" in msg:
-                raise SystemExit(t(f"{label(name)}: model „{model}” nie istnieje albo nie masz do niego dostępu. Zmień go w „1 - Setup.bat” (krok 2).",
-                                   f"{label(name)}: model '{model}' does not exist or you have no access. Change it in '1 - Setup.bat' (step 2).")) from None
+                raise SystemExit(t("{0}: model „{1}” nie istnieje albo nie masz do niego dostępu. Zmień go w „1 - Setup.bat” (krok"
+                                   " 2).",
+                                   "{0}: model '{1}' does not exist or you have no access. Change it in '1 - Setup.bat' (step 2).",
+                                   label(name), model)) from None
             if e.code == 429:
                 if "insufficient_quota" in msg or "billing" in msg.lower():
                     raise QuotaExhausted(t("OpenAI: brak środków albo limit konta", "OpenAI: no credits or account limit")) from None
@@ -116,16 +126,19 @@ def openai_json(cfg: dict, name: str, prompt: str) -> dict:
             if e.code >= 500:
                 overloaded += 1
                 if overloaded > 2:
-                    raise ModelUnavailable(t(f"przeciążony (HTTP {e.code})", f"overloaded (HTTP {e.code})")) from None
+                    raise ModelUnavailable(t("przeciążony (HTTP {0})",
+                                             "overloaded (HTTP {0})",
+                                             e.code)) from None
                 time.sleep(15 * overloaded)
                 continue
             raise RuntimeError(f"{label(name)} HTTP {e.code}: {msg[:400]}") from None
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             if name == "local":
-                raise SystemExit(t(f"Nie mogę połączyć się z modelem lokalnym pod {base_url(cfg, name)}. Uruchom Ollamę albo LM Studio "
-                                   "(serwer z włączonym modelem) i spróbuj ponownie.",
-                                   f"Cannot reach the local model at {base_url(cfg, name)}. Start Ollama or LM Studio "
-                                   "(server with the model loaded) and try again.")) from None
+                raise SystemExit(t("Nie mogę połączyć się z modelem lokalnym pod {0}. Uruchom Ollamę albo LM Studio (serwer z"
+                                   " włączonym modelem) i spróbuj ponownie.",
+                                   "Cannot reach the local model at {0}. Start Ollama or LM Studio (server with the model loaded)"
+                                   " and try again.",
+                                   base_url(cfg, name))) from None
             log.warning(t("%s: błąd sieci (%s), ponawiam", "%s: network error (%s), retrying"), label(name), e)
             time.sleep(20 * (attempt + 1))
             continue
@@ -179,8 +192,9 @@ def claude_json(cfg: dict, prompt: str, langs: list[str]) -> dict:
         raise SystemExit(t("Claude odrzucił klucz. Uruchom ponownie „1 - Setup.bat” (krok 2).",
                            "Claude rejected the key. Run '1 - Setup.bat' again (step 2).")) from None
     except anthropic.NotFoundError:
-        raise SystemExit(t(f"Claude: model „{model}” nie istnieje. Popraw [claude] model w data/config.toml.",
-                           f"Claude: model '{model}' does not exist. Fix [claude] model in data/config.toml.")) from None
+        raise SystemExit(t("Claude: model „{0}” nie istnieje. Popraw [claude] model w data/config.toml.",
+                           "Claude: model '{0}' does not exist. Fix [claude] model in data/config.toml.",
+                           model)) from None
     except anthropic.RateLimitError:
         raise QuotaExhausted(t("Claude: limit zapytań", "Claude: rate limit")) from None
     except anthropic.BadRequestError as e:
@@ -191,8 +205,9 @@ def claude_json(cfg: dict, prompt: str, langs: list[str]) -> dict:
     except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
         raise ModelUnavailable(f"Claude: {e.__class__.__name__}") from None
     except anthropic.AnthropicError as e:   # e.g. no key and no sign-in at all
-        raise SystemExit(t(f"Claude: {e}. Dodaj klucz w „1 - Setup.bat” (krok 2).",
-                           f"Claude: {e}. Add a key in '1 - Setup.bat' (step 2).")) from None
+        raise SystemExit(t("Claude: {0}. Dodaj klucz w „1 - Setup.bat” (krok 2).",
+                           "Claude: {0}. Add a key in '1 - Setup.bat' (step 2).",
+                           e)) from None
     if msg.stop_reason == "refusal":
         raise ModelUnavailable(t("Claude odmówił tłumaczenia", "Claude declined the translation"))
     if msg.stop_reason == "max_tokens":

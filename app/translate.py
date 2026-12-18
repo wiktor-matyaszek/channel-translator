@@ -78,8 +78,9 @@ def plan_video(video: dict, targets: list[str], src_lang: str, vstate: dict, for
     sn = video["snippet"]
     default = sn.get("defaultLanguage")
     if default and not same_lang(default, src_lang):
-        return [], t(f"język domyślny filmu to {default}, a nie {src_lang}",
-                     f"the video's default language is {default}, not {src_lang}")
+        return [], t("język domyślny filmu to {0}, a nie {1}",
+                     "the video's default language is {0}, not {1}",
+                     default, src_lang)
     existing = video.get("localizations") or {}
     auto = vstate.get("auto", {})
     src_changed = vstate.get("src_hash") not in (None, text_hash(sn["title"], sn.get("description", "")))
@@ -228,7 +229,9 @@ def gemini_call(key: str, model: str, body: bytes) -> dict:
             if e.code in (500, 502, 503, 504):
                 overloaded += 1   # overload can last long: two short retries, then the next model
                 if overloaded > 2:
-                    raise ModelUnavailable(t(f"przeciążony (HTTP {e.code})", f"overloaded (HTTP {e.code})")) from None
+                    raise ModelUnavailable(t("przeciążony (HTTP {0})",
+                                             "overloaded (HTTP {0})",
+                                             e.code)) from None
                 time.sleep(15 * overloaded)
                 continue
             if e.code == 404:
@@ -450,17 +453,22 @@ def read_translation_file(path: Path, video: dict) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as e:
-        raise SystemExit(t(f"Nie mogę odczytać {path}: {e}", f"Cannot read {path}: {e}")) from None
+        raise SystemExit(t("Nie mogę odczytać {0}: {1}",
+                           "Cannot read {0}: {1}",
+                           path, e)) from None
     if not isinstance(data, dict):
-        raise SystemExit(t(f"{path}: oczekiwany obiekt JSON.", f"{path}: expected a JSON object."))
+        raise SystemExit(t("{0}: oczekiwany obiekt JSON.",
+                           "{0}: expected a JSON object.",
+                           path))
     sn = video["snippet"]
     src = data.get("source") if isinstance(data.get("source"), dict) else {}
     if (src.get("title"), src.get("description", "")) != (sn["title"], sn.get("description", "")):
-        raise SystemExit(t(
-            f"Oryginał w {path} różni się od obecnego tytułu albo opisu na YouTube, więc tłumaczenia mogą być nieaktualne. "
-            "Usuń plik i uruchom to samo polecenie, żeby dostać nowy szablon.",
-            f"The original in {path} differs from the current title or description on YouTube, so the translations may be "
-            "outdated. Delete the file and run the same command to get a fresh template."))
+        raise SystemExit(t("Oryginał w {0} różni się od obecnego tytułu albo opisu na YouTube, więc tłumaczenia mogą być"
+                           " nieaktualne. Usuń plik i uruchom to samo polecenie, żeby dostać nowy szablon.",
+                           "The original in {0} differs from the current title or description on YouTube, so the"
+                           " translations may be outdated. Delete the file and run the same command to get a fresh"
+                           " template.",
+                           path))
     out = {}
     for lang, loc in data.items():
         if lang == "source" or not isinstance(loc, dict):
@@ -512,7 +520,9 @@ def run(args) -> int:
     file_locs = None   # translations from --translations: Gemini is not used at all
     if getattr(args, "translations", None):
         if not videos:
-            raise SystemExit(t(f"Nie znaleziono filmu {args.video[0]}.", f"Video {args.video[0]} not found."))
+            raise SystemExit(t("Nie znaleziono filmu {0}.",
+                               "Video {0} not found.",
+                               args.video[0]))
         path, v0 = Path(args.translations), videos[0]
         if not path.exists():
             todo, reason = plan_video(v0, targets, src, state["videos"].get(v0["id"], {}), args.force)
@@ -584,8 +594,10 @@ def run(args) -> int:
     summary = log.warning if errors else log_ok
     extra = ""
     if counts["playlist"] or counts["channel"]:
-        extra = t(f", playlist: {counts['playlist']}, kanał: {'tak' if counts['channel'] else 'nie'}",
-                  f", playlists: {counts['playlist']}, channel: {'yes' if counts['channel'] else 'no'}")
+        channel_done = t("tak", "yes") if counts["channel"] else t("nie", "no")
+        extra = t(", playlist: {0}, kanał: {1}",
+                  ", playlists: {0}, channel: {1}",
+                  counts['playlist'], channel_done)
     if args.dry_run:
         summary(t("Koniec podglądu: %s filmów%s (pliki w data/preview), błędy: %s.",
                   "Preview done: %s videos%s (files in data/preview), errors: %s."), counts["video"], extra, errors)

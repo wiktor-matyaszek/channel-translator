@@ -2,7 +2,7 @@
 # Manual setup only: copy this file to data/config.toml and fill it in.
 # WZÓR ustawień. „1 - Setup.bat” sam tworzy data/config.toml; ręcznie: skopiuj ten plik jako data/config.toml.
 
-# Language of the program's messages: "pl" or "en" / Język komunikatów programu
+# Language of the program's messages: "pl", "en" or a file in app/locales ("de", "es") / Język komunikatów programu
 ui_language = "en"
 
 # Language you write titles and descriptions in / Język, w którym piszesz tytuły i opisy

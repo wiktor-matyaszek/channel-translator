@@ -101,7 +101,7 @@ After a send, the translations count as the tool's own: when the user changes th
 3 - Report.bat                     → app/run.ps1 <task>  (finds/installs Python, venv, runs the task)
 mac-linux/*.command                → app/run.sh <task>   (macOS / Linux: the same tasks without dubbing and schedule)
 advanced/*.bat                     → app/run.ps1 <task>  (language suggestions, undo, dubbing, schedule)
-app/common.py        paths (everything under data/), settings, state, logging, ui language t(pl, en)
+app/common.py        paths (everything under data/), settings, state, logging, messages t(pl, en, values) with app/locales/<language>.json
 app/setup_wizard.py  the wizard; also renders data/config.toml (render_config) and app/config.example.toml
 app/banner.py        the violet pixel-font banner (wizard; translate.py only in an interactive console), plain text if NO_COLOR or narrow
 app/translate.py     titles + descriptions of videos, then playlists and the channel (full runs only): plan_video →
@@ -132,7 +132,7 @@ Invariants when changing code:
 - An AI service returns `{lang: {title, description}}` and raises `QuotaExhausted` (stop the run), `ModelUnavailable` (skip this item) or `SystemExit(text)` (the user must fix something). Never hard-code an OpenAI model name: the wizard lists the models the key can use.
 - `languages.py` signs in separately, with a read-only scope, and never saves or revokes that sign-in (revoking would also kill `data/token.json`). Do not add its scope to `translate.SCOPES`: every user would have to sign in again and enable the Analytics API.
 - Tests: `python -m pytest tests` (fake YouTube and Gemini, temporary data folder, no network). Add a test for every behaviour change.
-- Every user-facing message goes through `t("Polish", "English")`. Code, comments and file names are English.
+- Every user-facing message goes through `t("Polish", "English")`, with values as `t("… {0}", "… {0}", value)`, never inside an f-string: the English text is the key in `app/locales/*.json` (German, Spanish). Changed an English text? Change its key there too; a new text may stay untranslated (it is shown in English). `python tests/check_locales.py de` lists what is missing. Code, comments and file names are English.
 - Console colours: success lines use `log_ok` (green), problems `log.warning` (yellow) / `log.error` (red); a `SystemExit("message")` from `run()` is shown in red. Colours appear only in an interactive console without `NO_COLOR`; the log file stays plain.
 - A new task or launcher goes into both `run.ps1` + `.bat` and `run.sh` + `.command` (bash 3.2, LF line endings, `git update-index --chmod=+x`). Messages name the `.bat` files; `t()` turns them into `.command` on other systems.
 - PowerShell 5.1 treats typographic quotes („ ” “) as string delimiters: never use them inside strings in `.ps1` files. `run.ps1` has no `param()` block on purpose (it would swallow `-v` as `-Verbose`).

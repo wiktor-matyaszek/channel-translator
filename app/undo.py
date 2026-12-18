@@ -118,7 +118,7 @@ def run(args) -> int:
         for kind, item, own, _ in todo:
             log.info("   %s „%s”: %s", item["id"], item["snippet"]["title"], ", ".join(own))
         return 0
-    if ask(t("Usunąć je z YouTube? Wpisz „tak”: ", "Remove them from YouTube? Type 'yes': ")).lower() not in ("tak", "yes"):
+    if ask(t("Usunąć je z YouTube? Wpisz „tak”: ", "Remove them from YouTube? Type 'yes': ")).lower() not in ("tak", "yes", "si", t("tak", "yes")):
         log.info(t("Nic nie usunięto.", "Nothing was removed."))
         return 0
 

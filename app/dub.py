@@ -274,7 +274,9 @@ def main() -> int:
         p.error("give --video ID or --all")
     ref = args.voice or VOICE_SAMPLE
     if not ref.exists():
-        p.error(t(f"brak próbki głosu {ref}", f"missing voice sample {ref}"))
+        p.error(t("brak próbki głosu {0}",
+                  "missing voice sample {0}",
+                  ref))
     src_lang = load_config()["source_language"]
     names = folder_names(videos)
     voice = Voice(ref, args.whisper)

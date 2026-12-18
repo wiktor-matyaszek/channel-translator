@@ -99,7 +99,7 @@ def parse_choice(answer: str, new: list[str], supported: set[str]) -> tuple[list
     answer = answer.strip()
     if not answer:
         return list(new), []
-    if answer.lower() in ("n", "nie", "no"):
+    if answer.lower() in ("n", "nie", "no", "nein"):
         return [], []
     return resolve([x for x in answer.replace(";", ",").replace(" ", ",").split(",") if x], supported)
 

@@ -33,9 +33,19 @@ The full list is in [AGENTS.md, "Invariants"](AGENTS.md#5-project-map). The most
 1. **Never commit anything from `data/`**, keys, tokens, `*.wav` or `*.mp3`. CI checks this, but check `git status` yourself too.
 2. **Manual translations are sacred.** A translation counts as the tool's own only while its hash matches `state.json`. If your change touches `plan_video`, `localize` or the state, add a test that proves manual translations stay untouched.
 3. **YouTube clears omitted fields.** Updates send the whole editable snippet (videos, playlists) or only `localizations` (channel).
-4. **Every user-facing message** goes through `t("Polish", "English")`. Code, comments and file names are in English.
+4. **Every user-facing message** goes through `t("Polish", "English")`, values as `{0}` (see [Interface languages](#interface-languages)). Code, comments and file names are in English.
 5. **Every behaviour change gets a test** in `tests/`.
 6. **Keep it simple.** No new required setup step, no new paid service, no shared OAuth client: every user runs their own Google project.
+
+## Interface languages
+
+The program speaks Polish and English (in the code) and the languages in `app/locales/`: German and Spanish. Those two were translated with AI and **not yet checked by native speakers**: corrections are very welcome and need no programming, just edit the text on the right in `app/locales/de.json` or `es.json`.
+
+A new language, e.g. French:
+
+1. `python tests/check_locales.py fr > app/locales/fr.json` writes every English text with an empty translation.
+2. Put the language's own name in `_name` and fill in the rest. Keep `{0}`, `%s` in the same order, file names like `2 - Translate.bat` and the letters to type (`s = skip`). An empty text is shown in English, so you can do a part first.
+3. `python -m pytest tests` checks the file. The wizard then offers the language by itself.
 
 ## Pull requests
 
@@ -57,5 +67,5 @@ Dziękuję za pomoc. Z Channel Translator korzystają twórcy, którzy **nie są
 - **Błąd albo pomysł**: [zgłoś go](https://github.com/wiktor-matyaszek/channel-translator/issues/new/choose). Nigdy nie wklejaj kluczy, tokenów ani plików z folderu `data`.
 - **Zadanie na start**: zgłoszenia z etykietą [good first issue](https://github.com/wiktor-matyaszek/channel-translator/labels/good%20first%20issue) są małe i opisane krok po kroku. Napisz komentarz, zanim zaczniesz.
 - **Środowisko**: Python 3.11+, potem polecenia z sekcji „Set up for development” wyżej. Testy nie potrzebują kluczy Google: YouTube i Gemini są w nich udawane, a dane trafiają do folderu tymczasowego.
-- **Zasady**: nic z `data/` w commitach; ręczne tłumaczenia są nietykalne (test na każdą zmianę logiki); komunikaty przez `t("polski", "English")`; kod i komentarze po angielsku; każda zmiana zachowania ma test; żadnego wspólnego klienta OAuth.
+- **Zasady**: nic z `data/` w commitach; ręczne tłumaczenia są nietykalne (test na każdą zmianę logiki); komunikaty przez `t("polski", "English")`, a wartości jako `{0}`; kolejne języki programu to pliki w `app/locales/` (opis wyżej w „Interface languages”); kod i komentarze po angielsku; każda zmiana zachowania ma test; żadnego wspólnego klienta OAuth.
 - **Pull request**: jeden temat, opis zmiany i sposobu sprawdzenia; wszystkie testy na GitHubie muszą być zielone.

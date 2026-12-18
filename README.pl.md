@@ -37,7 +37,7 @@ Wrzucasz film, klikasz dwa razy `2 - Translate.bat` i po minucie film ma tytuł 
 
 1. **Pobierz**: przycisk **Pobierz ZIP** na górze tej strony (albo **Code → Download ZIP**).
 2. **Rozpakuj** w stałe miejsce, np. `Dokumenty\ChannelTranslator`. Przed rozpakowaniem kliknij ZIP prawym przyciskiem → **Właściwości** → zaznacz **Odblokuj** → OK. Dzięki temu Windows nie będzie pytał o każdy plik.
-3. **Kliknij dwa razy `1 - Setup.bat`.** Kreator zapyta o język (polski albo angielski), a potem poprowadzi Cię krok po kroku:
+3. **Kliknij dwa razy `1 - Setup.bat`.** Kreator zapyta o język (polski, angielski, niemiecki albo hiszpański), a potem poprowadzi Cię krok po kroku:
 
 <p align="center"><img src="docs/img/wizard-pl.svg" alt="Kreator konfiguracji startuje w konsoli Windows: fioletowy baner, wybór języka, potem krok 1 z 5" width="100%"></p>
 

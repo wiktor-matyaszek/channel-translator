@@ -67,7 +67,9 @@ def main() -> int:
     state = load_state()
     todo = queue(state)
     films = list(dict.fromkeys(x[0] for x in todo))
-    print(t(f"Do wgrania: {len(todo)} plików w {len(films)} filmach.", f"To upload: {len(todo)} files in {len(films)} videos."))
+    print(t("Do wgrania: {0} plików w {1} filmach.",
+            "To upload: {0} files in {1} videos.",
+            len(todo), len(films)))
     if args.list or not todo:
         for vid, name, lang in todo:
             print(f"   {name}  {lang}")
@@ -87,8 +89,9 @@ def main() -> int:
         copied = to_clipboard(path)
         print(f"[{n}/{len(todo)}] {lang_name(lang)} ({lang}): "
               + (t("ścieżka pliku jest w schowku.", "the file path is in the clipboard.") if copied else path))
-        print(t(f"   W wierszu „{lang_name(lang)}” kliknij Dodaj w kolumnie dubbingu, Ctrl+V, Enter, Opublikuj.",
-                f"   In the '{lang_name(lang)}' row click Add in the dubbing column, Ctrl+V, Enter, Publish."))
+        print(t("   W wierszu „{0}” kliknij Dodaj w kolumnie dubbingu, Ctrl+V, Enter, Opublikuj.",
+                "   In the '{0}' row click Add in the dubbing column, Ctrl+V, Enter, Publish.",
+                lang_name(lang)))
         try:
             answer = input("   > ").strip().lower()
         except EOFError:
@@ -102,7 +105,9 @@ def main() -> int:
             continue
         state.setdefault("dubbing_uploaded", {}).setdefault(vid, []).append(lang)
         save_state(state)
-    print(t(f"\nZostało do wgrania: {len(queue(load_state()))}.", f"\nLeft to upload: {len(queue(load_state()))}."))
+    print(t("\nZostało do wgrania: {0}.",
+            "\nLeft to upload: {0}.",
+            len(queue(load_state()))))
     return 0
 
 

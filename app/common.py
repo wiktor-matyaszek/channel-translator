@@ -32,6 +32,7 @@ VOICE_SAMPLE = DATA / "voice_sample.wav"
 
 log = logging.getLogger("channel_translator")
 _ui_lang: str | None = None
+_locales: dict[str, dict] = {}
 
 
 class QuotaExhausted(Exception):
@@ -65,10 +66,34 @@ def launcher_names(text: str) -> str:
     return text
 
 
-def t(pl, en):
-    """Message (or list of steps) in the language chosen in the setup (ui_language in config.toml)."""
-    chosen = pl if ui_lang() == "pl" else en
-    return [launcher_names(x) for x in chosen] if isinstance(chosen, list) else launcher_names(chosen)
+def locale(lang: str) -> dict:
+    """app/locales/<lang>.json: {English text: translation}. Polish and English are written in the code."""
+    if lang not in _locales:
+        try:
+            _locales[lang] = json.loads((APP / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _locales[lang] = {}
+    return _locales[lang]
+
+
+def ui_languages() -> dict[str, str]:
+    """{code: own name} of every language the program speaks."""
+    files = sorted(p.stem for p in (APP / "locales").glob("*.json"))
+    return {"pl": "Polski", "en": "English", **{code: locale(code).get("_name", code) for code in files}}
+
+
+def t(pl, en, *values):
+    """Message (or list of steps) in the language chosen in the setup (ui_language in config.toml).
+    Values go into {0}, {1}…, never into an f-string: the English text is the key in app/locales/*.json.
+    A text missing there is shown in English."""
+    lang = ui_lang()
+
+    def one(text: str) -> str:
+        if lang not in ("pl", "en"):
+            text = locale(lang).get(text) or text
+        return launcher_names(text.format(*values) if values else text)
+    chosen = pl if lang == "pl" else en
+    return [one(x) for x in chosen] if isinstance(chosen, list) else one(chosen)
 
 
 # ---------------------------------------------------------------- console and logs
@@ -129,8 +154,9 @@ def load_config() -> dict:
         with CONFIG_FILE.open("rb") as f:
             return tomllib.load(f)
     except tomllib.TOMLDecodeError as e:
-        raise SystemExit(t(f"Błąd w pliku data/config.toml: {e}. Popraw go albo uruchom ponownie „1 - Setup.bat”.",
-                           f"Error in data/config.toml: {e}. Fix it or run '1 - Setup.bat' again.")) from None
+        raise SystemExit(t("Błąd w pliku data/config.toml: {0}. Popraw go albo uruchom ponownie „1 - Setup.bat”.",
+                           "Error in data/config.toml: {0}. Fix it or run '1 - Setup.bat' again.",
+                           e)) from None
 
 
 def load_state() -> dict:

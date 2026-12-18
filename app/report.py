@@ -17,7 +17,7 @@ import webbrowser
 import banner
 import languages
 import translate as tr
-from common import CAPTIONS_DIR, DATA, load_config, load_state, log, log_ok, save_state, setup_console, setup_logging, t
+from common import CAPTIONS_DIR, DATA, load_config, load_state, log, log_ok, save_state, setup_console, setup_logging, t, ui_lang
 
 REPORT_FILE = DATA / "report.html"
 
@@ -202,21 +202,27 @@ def render(d: dict) -> str:
         return f'<div class="card"><b>{esc(str(value))}</b><span>{esc(label)}</span>{b}</div>'
 
     cards = "".join([
-        card(f"{pct}%", t(f"tłumaczeń tytułów i opisów filmów ({have} z {total})", f"of video title translations ({have} of {total})"), pct),
+        card(f"{pct}%", t("tłumaczeń tytułów i opisów filmów ({0} z {1})",
+                          "of video title translations ({0} of {1})",
+                          have, total), pct),
         card(f"{full}/{len(vids)}", t("filmów we wszystkich językach", "videos in every language")),
         card(f"{pl_full}/{len(d['playlists'])}", t("playlist we wszystkich językach", "playlists in every language")),
-        card(caps, t("ścieżek napisów wysłanych", "caption tracks uploaded") + (t(f" (+{waiting} czeka)", f" (+{waiting} waiting)") if waiting else "")),
+        card(caps, t("ścieżek napisów wysłanych", "caption tracks uploaded") + (t(" (+{0} czeka)",
+                                                                                      " (+{0} waiting)",
+                                                                                      waiting) if waiting else "")),
         card(dubs, t("ścieżek dubbingu wgranych", "dubbing tracks uploaded")),
         card(f"{d['quota_used']}/{d['quota_budget']}", t("limit YouTube użyty dziś", "YouTube quota used today")),
     ])
     legend = "".join(f'<span><span class="st {k}">{sym[k]}</span>{esc(tip[k])}</span>' for k in (AUTO, MANUAL, STALE, MISSING, OTHER))
     legend += (f'<span><span class="ex"><i class="cc">CC</i></span>{esc(t("napisy", "captions"))}</span>'
                f'<span><span class="ex"><i class="dub">DUB</i></span>{esc(t("dubbing", "dubbing"))}</span>')
-    stale_note = (f'<p class="note">{esc(t(f"{stale} tłumaczeń do odświeżenia: uruchom „2 - Translate.bat”.", f"{stale} translations to refresh: run 2 - Translate.bat."))}</p>'
+    stale_note = (f'<p class="note">{esc(t("{0} tłumaczeń do odświeżenia: uruchom „2 - Translate.bat”.",
+                                           "{0} translations to refresh: run 2 - Translate.bat.",
+                                           stale))}</p>'
                   if stale else "")
     ch_note = "" if d["channel_has_lang"] or not d["channel_rows"] else (
         f'<p class="note">{esc(t("Kanał nie ma ustawionego języka oryginału, więc jego nazwa i opis nie są tłumaczone (YouTube Studio → Dostosowywanie → Informacje podstawowe).", "The channel has no original language set, so its name and description are not translated (YouTube Studio → Customization → Basic info)."))}</p>')
-    lang = "pl" if t("pl", "en") == "pl" else "en"
+    lang = ui_lang()
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(t("Raport tłumaczeń", "Translation report"))}: {esc(d["channel"])}</title><style>{CSS}</style></head>

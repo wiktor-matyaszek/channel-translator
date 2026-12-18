@@ -72,7 +72,7 @@ def ask(prompt: str, default: str = "") -> str:
 def yes(prompt: str, default: bool = True) -> bool:
     options = t("T/n", "Y/n") if default else t("t/N", "y/N")
     value = ask(f"{prompt} ({options})").lower()
-    return default if not value else value[0] in "ty"
+    return default if not value else value[0] in "ty" + options[0].lower()   # "J/n" in German, "S/n" in Spanish
 
 
 def step(n: int, pl: str, en: str) -> None:
@@ -133,7 +133,7 @@ def render_config(v: dict) -> str:
     return f"""# Channel Translator settings. Created by "1 - Setup.bat"; you can edit it by hand or run the setup again.
 # Ustawienia Channel Translator. Tworzy je „1 - Setup.bat”; możesz je edytować ręcznie albo uruchomić konfigurację ponownie.
 
-# Language of the program's messages: "pl" or "en" / Język komunikatów programu
+# Language of the program's messages: "pl", "en" or a file in app/locales ("de", "es") / Język komunikatów programu
 ui_language = {toml_value(v["ui_language"])}
 
 # Language you write titles and descriptions in / Język, w którym piszesz tytuły i opisy
@@ -245,14 +245,18 @@ def choose_language() -> None:
     values = current_values()
     banner.logo()
     print()
-    print("Wybierz język / Choose your language:   1 = Polski   2 = English")
-    current = "1" if values["ui_language"] == "pl" else "2"
-    choice = ask("1 / 2", current if c.CONFIG_FILE.exists() else "").lower()
-    while choice not in ("1", "2", "pl", "en"):
-        choice = ask("1 / 2").lower()
-    values["ui_language"] = "pl" if choice in ("1", "pl") else "en"
+    names = c.ui_languages()
+    codes = list(names)
+    print("Wybierz język / Choose your language:   " + "   ".join(f"{i} = {names[x]}" for i, x in enumerate(codes, 1)))
+    current = str(codes.index(values["ui_language"]) + 1) if values["ui_language"] in codes else "2"
+    prompt = " / ".join(str(i) for i in range(1, len(codes) + 1))
+    by_answer = {**{str(i): x for i, x in enumerate(codes, 1)}, **{x: x for x in codes}}
+    choice = ask(prompt, current if c.CONFIG_FILE.exists() else "").lower()
+    while choice not in by_answer:
+        choice = ask(prompt).lower()
+    values["ui_language"] = by_answer[choice]
     if not c.CONFIG_FILE.exists():
-        values["source_language"] = "pl" if values["ui_language"] == "pl" else "en"
+        values["source_language"] = values["ui_language"]
         values["target_languages"] = [l for l in DEFAULT_TARGETS if l != values["source_language"]]
     c.set_ui_lang(values["ui_language"])
     save_config(values)
@@ -295,8 +299,9 @@ def find_client_files() -> list[Path]:
 def take_client_file(path: Path) -> None:
     c.DATA.mkdir(parents=True, exist_ok=True)
     shutil.move(str(path), c.CLIENT_SECRET)
-    ok(t(f"Plik klienta przeniesiony do data/client_secret.json (z: {path.parent}).",
-         f"Client file moved to data/client_secret.json (from: {path.parent})."))
+    ok(t("Plik klienta przeniesiony do data/client_secret.json (z: {0}).",
+         "Client file moved to data/client_secret.json (from: {0}).",
+         path.parent))
 
 
 def step_google_cloud() -> None:
@@ -308,7 +313,9 @@ def step_google_cloud() -> None:
     if existing:
         p = existing[0]
         when = datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
-        if yes(t(f"Znalazłem plik klienta {p.name} ({when}). Użyć go?", f"Found client file {p.name} ({when}). Use it?")):
+        if yes(t("Znalazłem plik klienta {0} ({1}). Użyć go?",
+                 "Found client file {0} ({1}). Use it?",
+                 p.name, when)):
             take_client_file(p)
             return
 
@@ -352,10 +359,11 @@ def step_google_cloud() -> None:
            ["Application type: Desktop app. Name: Channel Translator → Create.",
             "In the dialog click Download JSON. Do it right away: you cannot download it later."])
 
-    print(t(f"\nCzekam na pobrany plik client_secret_….json w folderze {downloads_dir()} …\n"
-            f"(Możesz też sam wrzucić go do folderu {c.DATA}. Ctrl+C = przerwij.)",
-            f"\nWaiting for the downloaded client_secret_….json in {downloads_dir()} …\n"
-            f"(You can also drop it into {c.DATA} yourself. Ctrl+C = stop.)"))
+    print(t("\nCzekam na pobrany plik client_secret_….json w folderze {0} …\n(Możesz też sam wrzucić go do"
+            " folderu {1}. Ctrl+C = przerwij.)",
+            "\nWaiting for the downloaded client_secret_….json in {0} …\n(You can also drop it into {1}"
+            " yourself. Ctrl+C = stop.)",
+            downloads_dir(), c.DATA))
     warned = set()
     while True:
         for p in find_client_files():
@@ -365,8 +373,10 @@ def step_google_cloud() -> None:
                 return
             if kind == "web" and p not in warned:
                 warned.add(p)
-                warn(t(f"{p.name} to klient typu „Aplikacja internetowa”. Utwórz nowego klienta typu „Aplikacja komputerowa” (krok 1.5).",
-                       f"{p.name} is a 'Web application' client. Create a new 'Desktop app' client (step 1.5)."))
+                warn(t("{0} to klient typu „Aplikacja internetowa”. Utwórz nowego klienta typu „Aplikacja komputerowa”"
+                       " (krok 1.5).",
+                       "{0} is a 'Web application' client. Create a new 'Desktop app' client (step 1.5).",
+                       p.name))
         time.sleep(2)
 
 
@@ -399,8 +409,9 @@ def store_key(name: str, key: str) -> None:
         # tell Windows the environment changed, so new windows see the key
         ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 2000, None)
         os.environ[env] = key
-        ok(t(f"Klucz zapisany w zmiennej środowiskowej {env} Twojego konta Windows (nie w żadnym pliku).",
-             f"Key saved in your Windows user's {env} environment variable (not in any file)."))
+        ok(t("Klucz zapisany w zmiennej środowiskowej {0} Twojego konta Windows (nie w żadnym pliku).",
+             "Key saved in your Windows user's {0} environment variable (not in any file).",
+             env))
     else:
         values = current_values()
         values[CONFIG_KEY[name]] = key
@@ -521,8 +532,9 @@ def setup_claude() -> bool:
              ["Sign in to the Anthropic Console (billed separately from Claude.ai: the API is paid, add credits under Billing).",
               "Click Create Key, name it Channel Translator and copy it."]))
     ask_key("claude", lambda k: providers.check_key({}, "claude", k))
-    print(t(f"Model: {providers.CLAUDE_DEFAULT_MODEL} (najlepsza jakość). Tańszy model wpiszesz w data/config.toml: [claude] model.",
-            f"Model: {providers.CLAUDE_DEFAULT_MODEL} (best quality). A cheaper model can be set in data/config.toml: [claude] model."))
+    print(t("Model: {0} (najlepsza jakość). Tańszy model wpiszesz w data/config.toml: [claude] model.",
+            "Model: {0} (best quality). A cheaper model can be set in data/config.toml: [claude] model.",
+            providers.CLAUDE_DEFAULT_MODEL))
     save_service("claude")
     return True
 
@@ -567,7 +579,9 @@ def step_gemini() -> None:
     cfg = c.load_config() if c.CONFIG_FILE.exists() else {}
     name = providers.provider(cfg) if cfg else "gemini"
     if cfg and service_ready(cfg):
-        ok(t(f"Gotowe wcześniej: tłumaczy {providers.label(name)}.", f"Done before: {providers.label(name)} translates."))
+        ok(t("Gotowe wcześniej: tłumaczy {0}.",
+             "Done before: {0} translates.",
+             providers.label(name)))
         if not yes(t("Zmienić usługę albo klucz?", "Change the service or key?"), default=False):
             return
     elif name == "gemini" and c.gemini_key(cfg):
@@ -668,7 +682,9 @@ def step_sign_in() -> object:
             channel = tr.channel_info(yt)
         except Exception as e:
             hint = tr.explain_api_error(e)
-            warn(t(f"Logowanie nieudane: {hint or e}", f"Sign-in failed: {hint or e}"))
+            warn(t("Logowanie nieudane: {0}",
+                   "Sign-in failed: {0}",
+                   hint or e))
             bullet(t(["Konto musi być na liście użytkowników testowych (krok 1.4).",
                     "Nowy klient OAuth bywa aktywny dopiero po kilku minutach: odczekaj i spróbuj ponownie.",
                     "YouTube Data API musi być włączone (krok 1.2)."],
@@ -685,7 +701,9 @@ def step_sign_in() -> object:
             c.TOKEN_FILE.unlink(missing_ok=True)
             continue
         name = channel["snippet"]["title"]
-        if yes(t(f"Zalogowano do kanału „{name}”. To właściwy kanał?", f"Signed in to the channel '{name}'. Is this the right one?")):
+        if yes(t("Zalogowano do kanału „{0}”. To właściwy kanał?",
+                 "Signed in to the channel '{0}'. Is this the right one?",
+                 name)):
             ok(t("Logowanie gotowe. W trybie testowym Google prosi o ponowne logowanie co 7 dni: przeglądarka otworzy się wtedy sama.",
                  "Sign-in done. In testing mode Google asks you to sign in again every 7 days: the browser will open by itself."))
             return yt
@@ -710,8 +728,9 @@ def suggest_languages() -> bool:
     try:
         yt, analytics = lg.services(lg.sign_in())
         channel = tr.channel_info(yt)
-        if not channel or not yes(t(f"Kanał „{channel['snippet']['title']}”. To właściwy kanał?",
-                                    f"Channel '{channel['snippet']['title']}'. Is this the right one?")):
+        if not channel or not yes(t("Kanał „{0}”. To właściwy kanał?",
+                                    "Channel '{0}'. Is this the right one?",
+                                    channel['snippet']['title'])):
             warn(t("Pomijam podpowiedź: to nie ten kanał.", "Skipping the suggestion: not the right channel."))
             return False
         while True:
@@ -730,15 +749,19 @@ def suggest_languages() -> bool:
     except Abort:
         raise
     except Exception as e:   # optional step: a failure here never blocks the setup
-        warn(t(f"Nie udało się pobrać statystyk: {e}. Języki możesz dalej wpisać ręcznie.",
-               f"Could not read the statistics: {e}. You can still type the languages by hand."))
+        warn(t("Nie udało się pobrać statystyk: {0}. Języki możesz dalej wpisać ręcznie.",
+               "Could not read the statistics: {0}. You can still type the languages by hand.",
+               e))
         return False
 
     v = current_values()
     r = lg.suggest(countries, v["source_language"], v["target_languages"], supported)
     if r["views"] < lg.MIN_VIEWS or not r["languages"]:
-        print(t(f"Za mało wyświetleń z innych języków w ostatnim roku (ok. {r['views']}), żeby coś podpowiedzieć. Języki bez zmian.",
-                f"Too few views from other languages in the last year (about {r['views']}) to suggest anything. Languages unchanged."))
+        print(t("Za mało wyświetleń z innych języków w ostatnim roku (ok. {0}), żeby coś podpowiedzieć. Języki"
+                " bez zmian.",
+                "Too few views from other languages in the last year (about {0}) to suggest anything. Languages"
+                " unchanged.",
+                r['views']))
         return False
     print(t("\nWidzowie z ostatniego roku według języka kraju (szacunek, bez Twojego języka):",
             "\nLast year's viewers by the language of their country (estimate, without your own language):"))
@@ -751,19 +774,23 @@ def suggest_languages() -> bool:
     if not new:
         ok(t("Masz już wszystkie języki, na które wskazują kraje widzów.", "You already have every language your viewers' countries point to."))
         return False
-    answer = ask(t(f"Dodać? Enter = wszystkie nowe ({', '.join(new)}), albo wpisz kody po przecinku, n = nic",
-                   f"Add them? Enter = all new ones ({', '.join(new)}), or type codes separated by commas, n = none"))
+    answer = ask(t("Dodać? Enter = wszystkie nowe ({0}), albo wpisz kody po przecinku, n = nic",
+                   "Add them? Enter = all new ones ({0}), or type codes separated by commas, n = none",
+                   ', '.join(new)))
     add, unknown = lg.parse_choice(answer, new, supported)
     if unknown:
-        warn(t(f"YouTube nie zna kodów: {', '.join(unknown)} (pomijam).", f"YouTube does not know these codes: {', '.join(unknown)} (skipped)."))
+        warn(t("YouTube nie zna kodów: {0} (pomijam).",
+               "YouTube does not know these codes: {0} (skipped).",
+               ', '.join(unknown)))
     add = [l for l in add if l not in v["target_languages"] and l != v["source_language"]]
     if not add:
         ok(t("Języki bez zmian.", "Languages unchanged."))
         return False
     v["target_languages"] = v["target_languages"] + add
     save_config(v)
-    ok(t(f"Dodano: {', '.join(add)}. Następne uruchomienie „2 - Translate.bat” dopisze je w całym kanale.",
-         f"Added: {', '.join(add)}. The next run of '2 - Translate.bat' adds them across the channel."))
+    ok(t("Dodano: {0}. Następne uruchomienie „2 - Translate.bat” dopisze je w całym kanale.",
+         "Added: {0}. The next run of '2 - Translate.bat' adds them across the channel.",
+         ', '.join(add)))
     return True
 
 

@@ -37,7 +37,7 @@ Upload a video, double-click `2 - Translate.bat`, and a minute later the video h
 
 1. **Download**: the **Download ZIP** button at the top of this page (or **Code → Download ZIP**).
 2. **Unzip** it to a permanent place, e.g. `Documents\ChannelTranslator`. Before unzipping, right-click the ZIP → **Properties** → tick **Unblock** → OK, so Windows does not ask about every file.
-3. **Double-click `1 - Setup.bat`.** The wizard asks for your language (Polish or English), then walks you through:
+3. **Double-click `1 - Setup.bat`.** The wizard asks for your language (English, Polish, German or Spanish), then walks you through:
 
 <p align="center"><img src="docs/img/wizard-en.svg" alt="The setup wizard starting in a Windows console: violet banner, language choice, then step 1 of 5" width="100%"></p>
 
