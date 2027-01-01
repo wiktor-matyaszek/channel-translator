@@ -112,7 +112,7 @@ app/languages.py     target languages suggested from viewer countries (YouTube A
                      suggest_languages() in setup_wizard.py
 app/undo.py          removes only the tool's own translations (hash check), languages also leave target_languages;
                      removed texts stay in state.json as pending
-app/report.py        read-only HTML report data/report.html: per item and language auto/manual/stale/missing,
+app/report.py        read-only report data/report.html (+ data/report.csv for Excel): per item and language auto/manual/stale/missing,
                      captions and dubbing from state.json (never captions.list: 50 units per video)
 app/captions.py      SRT from a transcript, data/captions/videos.json, caption upload (captions.insert)
 app/dub.py           dubbing (separate venv app/.venv-dub, Python 3.12, CUDA): Chatterbox + Whisper check

@@ -12,6 +12,7 @@ import argparse
 import csv
 import datetime as dt
 import html
+import os
 import sys
 import webbrowser
 
@@ -241,20 +242,35 @@ def render(d: dict) -> str:
 """
 
 
+def csv_delimiter() -> str:
+    """The list separator from the Windows regional settings (";" in Polish, German or Spanish): Excel splits
+    a double-clicked CSV only at that character. A comma everywhere else."""
+    if os.name != "nt":
+        return ","
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\International") as key:
+            sep = winreg.QueryValueEx(key, "sList")[0]
+    except OSError:
+        return ","
+    return sep if sep in (",", ";", "\t", "|") else ","
+
+
+def csv_text(value: str) -> str:
+    """Keep spreadsheet programs from reading a title, or a video ID like -abc123, as a formula."""
+    return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value
+
+
 def write_csv(d: dict) -> None:
     """Export title and description statuses in the same order as the HTML report."""
     path = REPORT_FILE.with_suffix(".csv")
     with path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, delimiter=csv_delimiter())
         writer.writerow(["kind", "id", "title", *d["langs"]])
         for group in ("videos", "playlists", "channel_rows"):
             for row in d[group]:
-                title = row["title"]
-                # Keep spreadsheet programs from interpreting a title as a formula.
-                if title.lstrip().startswith(("=", "+", "-", "@")):
-                    title = "'" + title
                 statuses = [row["cells"][lang]["title"] for lang in d["langs"]]
-                writer.writerow([row["kind"], row["id"], title, *statuses])
+                writer.writerow([row["kind"], csv_text(row["id"]), csv_text(row["title"]), *statuses])
 
 
 def main() -> int:
@@ -281,8 +297,14 @@ def main() -> int:
             raise SystemExit(tr.explain_api_error(e) or str(e)) from None
         save_state(state)   # keeps the daily quota counter right
         REPORT_FILE.write_text(render(data), encoding="utf-8")
-        write_csv(data)
         log_ok(t("Raport zapisany: %s", "Report saved: %s"), REPORT_FILE)
+        csv_file = REPORT_FILE.with_suffix(".csv")
+        try:
+            write_csv(data)
+            log_ok(t("Raport zapisany: %s", "Report saved: %s"), csv_file)
+        except PermissionError:   # Excel locks an open file; the HTML report must still open
+            log.warning(t("Plik %s jest otwarty w innym programie (np. w Excelu), więc nie został odświeżony. Zamknij go i uruchom raport ponownie.",
+                          "%s is open in another program (Excel?), so it was not refreshed. Close it and run the report again."), csv_file)
         if not args.no_open:
             webbrowser.open(REPORT_FILE.resolve().as_uri())
         return 0

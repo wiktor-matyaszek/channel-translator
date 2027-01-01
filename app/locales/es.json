@@ -55,6 +55,7 @@
  "no translation": "sin traducción",
  "another original language, skipped": "otro idioma original, se omite",
  "Report saved: %s": "Informe guardado: %s",
+ "%s is open in another program (Excel?), so it was not refreshed. Close it and run the report again.": "%s está abierto en otro programa (¿Excel?), así que no se ha actualizado. Ciérralo y vuelve a ejecutar el informe.",
  "of video title translations ({0} of {1})": "de las traducciones de títulos y descripciones de vídeos ({0} de {1})",
  "videos in every language": "vídeos en todos los idiomas",
  "playlists in every language": "listas en todos los idiomas",

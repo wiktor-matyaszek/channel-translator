@@ -98,7 +98,7 @@ Not sure? After sign-in the wizard can suggest languages based on the countries 
 
 Double-click **`3 - Report.bat`** to see your whole channel at a glance: every video, playlist and the channel itself, language by language. It shows which translations the tool wrote, which you typed by hand, which will be refreshed because the original changed, and where captions and dubbing are uploaded. The tool opens `data\report.html` in your browser, changes nothing on YouTube and uses a few quota units. Keep both reports private because they contain your titles.
 
-For a spreadsheet, open `data\report.csv` in Excel. It has a row for each video, playlist and the channel, with one title and description status per target language (`auto`, `manual`, `stale`, `missing` or `other`). The CSV uses UTF-8 with a BOM for Polish letters. Titles that could be read as formulas get a leading apostrophe.
+For a spreadsheet, open `data\report.csv` in Excel. It has a row for each video, playlist and the channel, with one title and description status per target language (`auto`, `manual`, `stale`, `missing` or `other`). The CSV uses UTF-8 with a BOM for Polish letters. On Windows the columns are separated the way your regional settings expect (a comma or a semicolon), so a double-click opens it correctly. Titles and IDs that could be read as formulas get a leading apostrophe. Close the file in Excel before you run the report again, otherwise it cannot be refreshed.
 
 ![Translation report: progress cards and a table of videos by language (sample data)](docs/img/report-en.png)
 

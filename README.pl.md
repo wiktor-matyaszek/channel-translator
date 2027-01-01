@@ -98,7 +98,7 @@ Nie wiesz? Po zalogowaniu kreator może podpowiedzieć języki na podstawie kraj
 
 Kliknij dwa razy **`3 - Report.bat`**, żeby zobaczyć cały kanał w jednym miejscu: każdy film, playlistę i sam kanał, język po języku. Raport pokazuje, które tłumaczenia napisało narzędzie, które wpisałeś ręcznie, które się odświeżą, bo zmienił się oryginał, oraz gdzie są wgrane napisy i dubbing. Narzędzie otwiera plik `data\report.html` w przeglądarce, niczego nie zmienia na YouTube i zużywa kilka jednostek limitu. Zachowaj oba raporty dla siebie, bo zawierają Twoje tytuły.
 
-W Excelu otwórz plik `data\report.csv`. Każdy film, każda playlista i sam kanał mają osobny wiersz. W kolumnach języków docelowych znajdziesz status tłumaczenia tytułu i opisu (`auto`, `manual`, `stale`, `missing` lub `other`). Dzięki kodowaniu UTF-8 z BOM Excel poprawnie wyświetla polskie litery. Przed tytułem, który mógłby zostać odczytany jako formuła, narzędzie dodaje apostrof.
+W Excelu otwórz plik `data\report.csv`. Każdy film, każda playlista i sam kanał mają osobny wiersz. W kolumnach języków docelowych znajdziesz status tłumaczenia tytułu i opisu (`auto`, `manual`, `stale`, `missing` lub `other`). Dzięki kodowaniu UTF-8 z BOM Excel poprawnie wyświetla polskie litery. W Windows kolumny rozdziela znak z Twoich ustawień regionalnych (przecinek albo średnik), więc plik otworzy się poprawnie po dwukliku. Przed tytułem lub ID, które Excel mógłby odczytać jako formułę, narzędzie dodaje apostrof. Zanim uruchomisz raport ponownie, zamknij plik w Excelu, bo inaczej się nie odświeży.
 
 ![Raport tłumaczeń: kafelki z postępem i tabela filmów według języków (dane przykładowe)](docs/img/report-pl.png)
 

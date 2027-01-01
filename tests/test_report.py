@@ -2,8 +2,10 @@
 import argparse
 import codecs
 import csv
+import os
 import sys
 
+import pytest
 from conftest import DATA, FakeYouTube, HttpError, channel, playlist, video
 
 
@@ -56,38 +58,73 @@ def test_statuses_and_render(env, monkeypatch):
     assert page.count("<tr data-t=") == 4 + 1 + 1                 # videos + playlist + channel
 
 
-def test_report_writes_csv_next_to_html(env, monkeypatch):
+def run_main(report, cfg, monkeypatch, *args):
+    monkeypatch.setattr(report, "load_config", lambda: cfg)
+    monkeypatch.setattr(report, "setup_console", lambda: None)
+    monkeypatch.setattr(report, "setup_logging", lambda verbose: None)
+    monkeypatch.setattr(sys, "argv", ["report.py", *args])
+    return report.main()
+
+
+@pytest.mark.parametrize("delimiter", [",", ";"])
+def test_report_writes_csv_next_to_html(env, monkeypatch, delimiter):
     tr, cfg = env
     import report
 
+    monkeypatch.setattr(report, "csv_delimiter", lambda: delimiter)
     cfg["target_languages"] = ["de", "pl", "en"]
     title = 'Żółć, "Łódź"'
     yt = FakeYouTube(
         videos=[video("v1", title=title, locs={"en": {"title": "English"}}),
-                video("v2", title="=1+2", default="de")],
+                video("-v2", title="=1+2", default="de")],
         playlists=[playlist("PL1")], channel=channel())
     full_run(tr, monkeypatch, yt)
     yt.video_items["v1"]["snippet"]["title"] += "!"
     del yt.playlist_items["PL1"]["localizations"]["de"]
 
-    monkeypatch.setattr(report, "load_config", lambda: cfg)
-    monkeypatch.setattr(report, "setup_console", lambda: None)
-    monkeypatch.setattr(report, "setup_logging", lambda verbose: None)
-    monkeypatch.setattr(sys, "argv", ["report.py", "--no-open"])
     before = len(yt.updates)
-    assert report.main() == 0
+    assert run_main(report, cfg, monkeypatch, "--no-open") == 0
     assert len(yt.updates) == before
     assert (DATA / "report.html").is_file()
     path = DATA / "report.csv"
     assert path.read_bytes().startswith(codecs.BOM_UTF8)
     with path.open(encoding="utf-8-sig", newline="") as f:
-        assert list(csv.reader(f)) == [
+        assert list(csv.reader(f, delimiter=delimiter)) == [
             ["kind", "id", "title", "de", "en"],
             ["video", "v1", title + "!", "stale", "manual"],
-            ["video", "v2", "'=1+2", "other", "other"],
+            ["video", "'-v2", "'=1+2", "other", "other"],
             ["playlist", "PL1", "Playlista", "missing", "auto"],
             ["channel", "UC1", "Mój Kanał", "auto", "auto"],
         ]
+
+
+def test_csv_open_in_excel_does_not_stop_the_report(env, monkeypatch):
+    tr, cfg = env
+    import report
+
+    full_run(tr, monkeypatch, FakeYouTube(videos=[video("v1")], channel=channel()))
+    opened, warnings = [], []
+
+    def locked(d):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(report, "write_csv", locked)
+    monkeypatch.setattr(report.webbrowser, "open", opened.append)
+    monkeypatch.setattr(report.log, "warning", lambda msg, *args: warnings.append(msg % args))
+    assert run_main(report, cfg, monkeypatch) == 0
+    assert len(opened) == 1 and opened[0].endswith("report.html")
+    assert len(warnings) == 1 and "report.csv" in warnings[0]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows regional settings")
+@pytest.mark.parametrize("setting, expected", [(";", ";"), (",", ","), ("\t", "\t"), ("", ","), ("; ", ",")])
+def test_csv_delimiter_follows_windows(monkeypatch, setting, expected):
+    import winreg
+
+    import report
+
+    monkeypatch.setattr(winreg, "QueryValueEx", lambda key, name: (setting, winreg.REG_SZ))
+    assert report.csv_delimiter() == expected
 
 
 def test_channel_without_language_note(env, monkeypatch):
