@@ -1,5 +1,8 @@
 """HTML report: statuses per language, captions and dubbing from the state, safe HTML."""
 import argparse
+import codecs
+import csv
+import sys
 
 from conftest import DATA, FakeYouTube, HttpError, channel, playlist, video
 
@@ -51,6 +54,40 @@ def test_statuses_and_render(env, monkeypatch):
     assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
     assert "studio.youtube.com/video/v1/translations" in page
     assert page.count("<tr data-t=") == 4 + 1 + 1                 # videos + playlist + channel
+
+
+def test_report_writes_csv_next_to_html(env, monkeypatch):
+    tr, cfg = env
+    import report
+
+    cfg["target_languages"] = ["de", "pl", "en"]
+    title = 'Żółć, "Łódź"'
+    yt = FakeYouTube(
+        videos=[video("v1", title=title, locs={"en": {"title": "English"}}),
+                video("v2", title="=1+2", default="de")],
+        playlists=[playlist("PL1")], channel=channel())
+    full_run(tr, monkeypatch, yt)
+    yt.video_items["v1"]["snippet"]["title"] += "!"
+    del yt.playlist_items["PL1"]["localizations"]["de"]
+
+    monkeypatch.setattr(report, "load_config", lambda: cfg)
+    monkeypatch.setattr(report, "setup_console", lambda: None)
+    monkeypatch.setattr(report, "setup_logging", lambda verbose: None)
+    monkeypatch.setattr(sys, "argv", ["report.py", "--no-open"])
+    before = len(yt.updates)
+    assert report.main() == 0
+    assert len(yt.updates) == before
+    assert (DATA / "report.html").is_file()
+    path = DATA / "report.csv"
+    assert path.read_bytes().startswith(codecs.BOM_UTF8)
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        assert list(csv.reader(f)) == [
+            ["kind", "id", "title", "de", "en"],
+            ["video", "v1", title + "!", "stale", "manual"],
+            ["video", "v2", "'=1+2", "other", "other"],
+            ["playlist", "PL1", "Playlista", "missing", "auto"],
+            ["channel", "UC1", "Mój Kanał", "auto", "auto"],
+        ]
 
 
 def test_channel_without_language_note(env, monkeypatch):

@@ -96,7 +96,9 @@ Nie wiesz? Po zalogowaniu kreator może podpowiedzieć języki na podstawie kraj
 
 ## Raport
 
-Kliknij dwa razy **`3 - Report.bat`**, żeby zobaczyć cały kanał w jednym miejscu: każdy film, playlistę i sam kanał, język po języku. Raport pokazuje, które tłumaczenia napisało narzędzie, które wpisałeś ręcznie, które się odświeżą, bo zmienił się oryginał, oraz gdzie są wgrane napisy i dubbing. Otwiera się w przeglądarce, niczego nie zmienia na YouTube i zużywa kilka jednostek limitu. Plik to `data\report.html` (są w nim Twoje tytuły, więc zatrzymaj go dla siebie).
+Kliknij dwa razy **`3 - Report.bat`**, żeby zobaczyć cały kanał w jednym miejscu: każdy film, playlistę i sam kanał, język po języku. Raport pokazuje, które tłumaczenia napisało narzędzie, które wpisałeś ręcznie, które się odświeżą, bo zmienił się oryginał, oraz gdzie są wgrane napisy i dubbing. Narzędzie otwiera plik `data\report.html` w przeglądarce, niczego nie zmienia na YouTube i zużywa kilka jednostek limitu. Zachowaj oba raporty dla siebie, bo zawierają Twoje tytuły.
+
+W Excelu otwórz plik `data\report.csv`. Każdy film, każda playlista i sam kanał mają osobny wiersz. W kolumnach języków docelowych znajdziesz status tłumaczenia tytułu i opisu (`auto`, `manual`, `stale`, `missing` lub `other`). Dzięki kodowaniu UTF-8 z BOM Excel poprawnie wyświetla polskie litery. Przed tytułem, który mógłby zostać odczytany jako formuła, narzędzie dodaje apostrof.
 
 ![Raport tłumaczeń: kafelki z postępem i tabela filmów według języków (dane przykładowe)](docs/img/report-pl.png)
 
@@ -246,7 +248,7 @@ Komendy dla zaawansowanych (w folderze projektu):
 |---|---|
 | `1 - Setup.bat` | kreator konfiguracji |
 | `2 - Translate.bat` | codzienne tłumaczenie |
-| `3 - Report.bat` | raport tłumaczeń kanału (`data\report.html`) |
+| `3 - Report.bat` | raport tłumaczeń kanału (`data\report.html`, `data\report.csv`) |
 | `advanced\` | podpowiedź języków, cofanie, dubbing i automat |
 | `mac-linux\` | te same pliki startowe dla macOS i Linuksa |
 | `app\` | kod programu (Python) |

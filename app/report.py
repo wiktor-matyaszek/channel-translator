@@ -1,7 +1,7 @@
-"""HTML report of your channel's translations: every video, playlist and the channel, language by language.
+"""HTML and CSV reports of your channel's translations: every video, playlist and the channel, language by language.
 
-  python report.py             # writes data/report.html and opens it in the browser (what "3 - Report.bat" does)
-  python report.py --no-open   # only writes the file
+  python report.py             # writes both reports and opens the HTML in the browser (what "3 - Report.bat" does)
+  python report.py --no-open   # only writes the files
 
 Read-only: it changes nothing on YouTube and uses a few quota units (about 1 per 50 videos).
 Captions and dubbing come from what this tool uploaded (data/state.json), because asking YouTube for every
@@ -9,6 +9,7 @@ video's caption tracks would cost 50 units per video.
 """
 
 import argparse
+import csv
 import datetime as dt
 import html
 import sys
@@ -240,6 +241,22 @@ def render(d: dict) -> str:
 """
 
 
+def write_csv(d: dict) -> None:
+    """Export title and description statuses in the same order as the HTML report."""
+    path = REPORT_FILE.with_suffix(".csv")
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["kind", "id", "title", *d["langs"]])
+        for group in ("videos", "playlists", "channel_rows"):
+            for row in d[group]:
+                title = row["title"]
+                # Keep spreadsheet programs from interpreting a title as a formula.
+                if title.lstrip().startswith(("=", "+", "-", "@")):
+                    title = "'" + title
+                statuses = [row["cells"][lang]["title"] for lang in d["langs"]]
+                writer.writerow([row["kind"], row["id"], title, *statuses])
+
+
 def main() -> int:
     setup_console()
     p = argparse.ArgumentParser(description="Channel Translator: HTML report of your channel's translations")
@@ -264,6 +281,7 @@ def main() -> int:
             raise SystemExit(tr.explain_api_error(e) or str(e)) from None
         save_state(state)   # keeps the daily quota counter right
         REPORT_FILE.write_text(render(data), encoding="utf-8")
+        write_csv(data)
         log_ok(t("Raport zapisany: %s", "Report saved: %s"), REPORT_FILE)
         if not args.no_open:
             webbrowser.open(REPORT_FILE.resolve().as_uri())
